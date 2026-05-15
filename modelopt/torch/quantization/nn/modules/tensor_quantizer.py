@@ -632,10 +632,13 @@ class TensorQuantizer(nn.Module):
                     err_msg
                     + " Passing 'strict=False' to `load_calib_amax()` will ignore the error."
                 )
+        calib_amax = calib_amax.clone().detach()
         if not hasattr(self, "_amax"):
-            self.register_buffer("_amax", calib_amax.clone().detach())
+            self.register_buffer("_amax", calib_amax)
+        elif self._amax.shape == calib_amax.shape and self._amax.dtype != calib_amax.dtype:
+            self._buffers["_amax"] = calib_amax.to(device=self._amax.device)
         else:
-            self._amax.data.copy_(calib_amax.clone().detach())
+            self._amax.data.copy_(calib_amax)
 
     def load_calib_bias(self, *args, **kwargs):
         """Load affine bias for quantization."""
