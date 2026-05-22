@@ -538,6 +538,7 @@ def mse_calibrate(
                 pbar.update(1)
     pbar.close()
 
+
 @torch.no_grad()
 def local_hessian_calibrate(
     model: nn.Module,

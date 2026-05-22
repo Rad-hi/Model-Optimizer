@@ -246,9 +246,7 @@ class NVFP4MSECalibrator(MseCalibrator):
         if self._can_use_triton_fast_path(x):
             from modelopt.torch.kernels.quantization.gemm import nvfp4_fp8_scale_sweep
 
-            best_flat = nvfp4_fp8_scale_sweep(
-                x.detach(), self._global_amax, block_size=x.shape[-1]
-            )
+            best_flat = nvfp4_fp8_scale_sweep(x.detach(), self._global_amax, block_size=x.shape[-1])
             # Store the selected amax in fp32; the fake-quant kernel still returns
             # tensors in the requested output dtype.
             self._best_amax_fast = best_flat.reshape(self._initial_amax.shape).to(

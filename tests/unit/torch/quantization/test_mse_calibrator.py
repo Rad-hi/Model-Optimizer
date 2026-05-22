@@ -19,6 +19,9 @@ import torch
 
 from modelopt.torch.quantization import calib
 from modelopt.torch.quantization.config import QuantizerAttributeConfig
+from modelopt.torch.quantization.model_calib import (
+    _promote_nvfp4_static_quantizers_with_global_amax_sync,
+)
 from modelopt.torch.quantization.nn import NVFP4StaticQuantizer, TensorQuantizer
 from modelopt.torch.quantization.utils import enable_fake_quant
 
@@ -683,10 +686,6 @@ class TestStaticNVFP4Promotion:
             self.input_quantizer.disable()
 
     def test_standalone_static_nvfp4_quantizer_is_promoted(self):
-        from modelopt.torch.quantization.model_calib import (
-            _promote_nvfp4_static_quantizers_with_global_amax_sync,
-        )
-
         model = self._LinearLike(torch.tensor([1.0, 5.0]))
 
         _promote_nvfp4_static_quantizers_with_global_amax_sync(model)
@@ -695,10 +694,6 @@ class TestStaticNVFP4Promotion:
         assert torch.equal(model.weight_quantizer.global_amax, torch.tensor(5.0))
 
     def test_grouped_static_nvfp4_quantizers_share_global_amax(self):
-        from modelopt.torch.quantization.model_calib import (
-            _promote_nvfp4_static_quantizers_with_global_amax_sync,
-        )
-
         model = torch.nn.Module()
         model.q_proj = self._LinearLike(torch.tensor([1.0, 2.0]))
         model.k_proj = self._LinearLike(torch.tensor([3.0, 4.0]))

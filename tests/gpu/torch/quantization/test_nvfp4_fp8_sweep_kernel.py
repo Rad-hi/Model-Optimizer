@@ -31,6 +31,7 @@ import torch
 from conftest import requires_triton
 
 from modelopt.torch.quantization.calib import NVFP4MSECalibrator
+from modelopt.torch.quantization.nn import TensorQuantizer
 from modelopt.torch.quantization.tensor_quant import static_blockwise_fp4_fake_quant
 
 BLOCK_SIZE = 16
@@ -292,7 +293,6 @@ def test_mse_calibrate_end_to_end(monkeypatch):
 
     import modelopt.torch.quantization as mtq
     from modelopt.torch.quantization.extensions import get_cuda_ext_mx
-    from modelopt.torch.quantization.nn import TensorQuantizer
 
     if get_cuda_ext_mx() is None:
         pytest.skip("cuda_ext_mx is not available")
