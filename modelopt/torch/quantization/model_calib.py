@@ -196,6 +196,11 @@ def _register_fp8_sweep_calibrator(backend: str, calibrator_factory: CalibratorF
     _FP8_SWEEP_CALIBRATOR_REGISTRY[backend] = calibrator_factory
 
 
+def _uses_modelopt_fp8_weight_scales(weight_quantizer: TensorQuantizer) -> bool:
+    """Whether the internal ModelOpt FP8-scale MSE sweep applies to this quantizer."""
+    return weight_quantizer.backend is None and weight_quantizer.is_nvfp4_static
+
+
 def weight_only_quantize(model: nn.Module):
     """Just quantize the weights of the model."""
     name_to_module = dict(model.named_modules())
@@ -428,7 +433,6 @@ def _make_weight_mse_calibrator(
     start_multiplier: float,
     stop_multiplier: float,
     fp8_scale_sweep: bool,
-    apply_mse_nvfp_static_only: bool,
 ) -> _Calibrator | None:
     """Create the MSE calibrator for one eligible weight quantizer."""
     if (
@@ -438,10 +442,6 @@ def _make_weight_mse_calibrator(
         or weight_quantizer._calibrator is None
         or getattr(weight_quantizer, "_amax", None) is None
     ):
-        return None
-
-    is_nvfp4_static = weight_quantizer.is_nvfp4_static
-    if apply_mse_nvfp_static_only and not is_nvfp4_static:
         return None
 
     initial_amax = weight_quantizer._amax.clone().detach()
@@ -456,7 +456,7 @@ def _make_weight_mse_calibrator(
         if backend_factory is not None:
             return backend_factory(initial_amax, axis, quant_func)
 
-    if fp8_scale_sweep and is_nvfp4_static:
+    if fp8_scale_sweep and _uses_modelopt_fp8_weight_scales(weight_quantizer):
         return NVFP4MSECalibrator(
             amax=initial_amax,
             axis=axis,
@@ -483,7 +483,6 @@ def mse_calibrate(
     start_multiplier: float = 0.25,
     stop_multiplier: float = 4.0,
     fp8_scale_sweep: bool = False,
-    apply_mse_nvfp_static_only: bool = False,
 ):
     """Calibrate weight quantizers using MSE-based amax search.
 
@@ -499,12 +498,10 @@ def mse_calibrate(
         step_size: Step size for amax search (default: 0.1).
         start_multiplier: Starting multiplier for amax search (default: 0.25).
         stop_multiplier: Ending multiplier for amax search (default: 4.0).
-        fp8_scale_sweep: If True, sweep over all 128 possible FP8 E4M3 scale values
-            for NVFP4 per-block quantization instead of using multipliers.
-            This is specifically designed for optimizing the FP8-quantized
-            per-block scales in NVFP4 format (default: False).
-        apply_mse_nvfp_static_only: If True, only apply the MSE pass to static NVFP4
-            weight quantizers. Other weight quantizers keep their max-calibrated amax.
+        fp8_scale_sweep: If True, use FP8 E4M3 scale-value sweep for supported
+            FP8-scale weight quantizers instead of multiplier search. Currently this
+            covers ModelOpt static NVFP4 weights and registered custom backends.
+            Other weight quantizers use the multiplier search.
 
     See :class:`MseCalibConfig <modelopt.torch.quantization.config.MseCalibConfig>` for
     details on the remaining arguments.
@@ -526,7 +523,6 @@ def mse_calibrate(
                     start_multiplier,
                     stop_multiplier,
                     fp8_scale_sweep,
-                    apply_mse_nvfp_static_only,
                 )
                 if cal is None:
                     continue

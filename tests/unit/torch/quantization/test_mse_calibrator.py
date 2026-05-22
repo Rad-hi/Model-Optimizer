@@ -20,6 +20,7 @@ import torch
 from modelopt.torch.quantization import calib
 from modelopt.torch.quantization.config import QuantizerAttributeConfig
 from modelopt.torch.quantization.model_calib import (
+    _make_weight_mse_calibrator,
     _promote_nvfp4_static_quantizers_with_global_amax_sync,
 )
 from modelopt.torch.quantization.nn import NVFP4StaticQuantizer, TensorQuantizer
@@ -554,9 +555,7 @@ class TestRegisterFP8SweepCalibrator:
         _QUANT_FUNCTIONAL_BACKENDS.clear()
         _QUANT_FUNCTIONAL_BACKENDS.update(self._orig_quant_backends)
 
-    def _quantize_and_calibrate(
-        self, backend_name, fp8_scale_sweep=True, apply_mse_nvfp_static_only=False
-    ):
+    def _quantize_and_calibrate(self, backend_name, fp8_scale_sweep=True):
         """Quantize a small Linear with the given backend and run mse_calibrate."""
         import modelopt.torch.quantization as mtq
         from modelopt.torch.quantization.model_calib import mse_calibrate
@@ -580,7 +579,6 @@ class TestRegisterFP8SweepCalibrator:
             model,
             lambda m: m(inputs),
             fp8_scale_sweep=fp8_scale_sweep,
-            apply_mse_nvfp_static_only=apply_mse_nvfp_static_only,
         )
         return model
 
@@ -641,25 +639,6 @@ class TestRegisterFP8SweepCalibrator:
 
         assert len(factory_calls) == 0
 
-    def test_static_nvfp4_only_skips_registered_non_nvfp4_backend(self):
-        """Registry factory is not invoked for non-static-NVFP4 weights when requested."""
-        from modelopt.torch.quantization.model_calib import _register_fp8_sweep_calibrator
-
-        factory_calls: list = []
-
-        def my_factory(amax, axis, quant_func):
-            factory_calls.append(amax)
-            return calib.MseCalibrator(amax=amax, axis=axis, quant_func=quant_func)
-
-        _register_fp8_sweep_calibrator("_test_static_only_skip", my_factory)
-        self._quantize_and_calibrate(
-            "_test_static_only_skip",
-            fp8_scale_sweep=True,
-            apply_mse_nvfp_static_only=True,
-        )
-
-        assert len(factory_calls) == 0
-
     def test_unregistered_backend_uses_default_mse_calibrator(self):
         """A quantizer with an unregistered backend falls through to MseCalibrator."""
         from modelopt.torch.quantization.calib.mse import MseCalibrator
@@ -669,6 +648,47 @@ class TestRegisterFP8SweepCalibrator:
             if isinstance(module, TensorQuantizer) and module.is_enabled:
                 if getattr(module, "_calibrator", None) is not None:
                     assert isinstance(module._calibrator, MseCalibrator)
+
+    def test_modelopt_static_nvfp4_uses_fp8_scale_sweep(self):
+        """Internal ModelOpt static NVFP4 weights use the FP8-scale MSE calibrator."""
+        q = TensorQuantizer(
+            QuantizerAttributeConfig(
+                num_bits=(2, 1),
+                block_sizes={-1: 16, "type": "static", "scale_bits": (4, 3)},
+                axis=None,
+            ),
+            amax=torch.tensor([1.0, 2.0]),
+        )
+        model = torch.nn.Module()
+        model.weight_quantizer = q
+        _promote_nvfp4_static_quantizers_with_global_amax_sync(model)
+
+        cal = _make_weight_mse_calibrator(
+            q,
+            step_size=0.1,
+            start_multiplier=0.25,
+            stop_multiplier=4.0,
+            fp8_scale_sweep=True,
+        )
+
+        assert isinstance(cal, calib.NVFP4MSECalibrator)
+
+    def test_internal_int8_uses_multiplier_search_when_fp8_sweep_enabled(self):
+        """Internal formats without FP8 block scales keep the normal MSE calibrator."""
+        q = TensorQuantizer(
+            QuantizerAttributeConfig(num_bits=8, axis=None),
+            amax=torch.tensor(2.0),
+        )
+
+        cal = _make_weight_mse_calibrator(
+            q,
+            step_size=0.1,
+            start_multiplier=0.25,
+            stop_multiplier=4.0,
+            fp8_scale_sweep=True,
+        )
+
+        assert isinstance(cal, calib.MseCalibrator)
 
 
 class TestStaticNVFP4Promotion:
