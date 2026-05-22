@@ -258,11 +258,15 @@ class NVFP4MSECalibrator(MseCalibrator):
 
     def _run_reference_collect(self, x: torch.Tensor):
         super().collect(x)
-        if x.is_cuda:
-            torch.cuda.synchronize(x.device)
         best_amax = super().compute_amax(verbose=False)
         self._best_amax_fast = best_amax.to(dtype=torch.float32) if best_amax is not None else None
         self._losses_sum = None
+        # Synchronize before calibrating another weight so reference MSE sweeps do
+        # not overlap. _losses_sum stores one fp32 reduced loss per candidate per
+        # block. With 16-element NVFP4 blocks and bf16 weights, this is roughly
+        # 128 / 16 * (4 / 2) = 16x the calibrated weight size.
+        if x.is_cuda:
+            torch.cuda.synchronize(x.device)
 
     @torch.no_grad()
     def compute_amax(self, verbose: bool = False):
