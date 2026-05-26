@@ -135,9 +135,6 @@ class StreamingDataset(IterableDataset):
     # reads from the _fetch output. When set, base class validates _fetch's return
     # value carries all required keys (fail-loud on the first sample).
     fetch_payload_cls: type | None = None
-    # One-shot offset honored at the start of the next ``__iter__``. Set via
-    # :meth:`set_resume_position` (typically by :class:`StreamingResumeCallback`).
-    _resume_skip: int = 0
 
     def __init__(
         self,
@@ -161,6 +158,9 @@ class StreamingDataset(IterableDataset):
             raise ValueError("entries is empty")
         self.tokenizer = tokenizer
         self.config = config if config is not None else self.config_cls()
+        # One-shot offset honored at the start of the next ``__iter__``. Set via
+        # :meth:`set_resume_position` (typically by :class:`StreamingResumeCallback`).
+        self._resume_skip = 0
 
         indices = list(range(len(entries)))
         random.Random(self.config.seed).shuffle(indices)
@@ -183,6 +183,41 @@ class StreamingDataset(IterableDataset):
         """
         self._resume_skip = skip
 
+    @staticmethod
+    def _verify_accelerate_dispatcher() -> None:
+        """Raise if Accelerate is initialized for DDP but not using its dispatcher.
+
+        Best-effort: this is a no-op when Accelerate isn't installed or its
+        ``AcceleratorState`` hasn't been initialized yet (unit tests, single
+        process). It only fires when we can prove ``dispatch_batches=False`` in
+        a real multi-process run, which is the configuration that would silently
+        starve non-zero ranks.
+        """
+        try:
+            from accelerate.state import AcceleratorState
+        except ImportError:
+            return
+        if not AcceleratorState._shared_state:
+            return
+        state = AcceleratorState()
+        if getattr(state, "num_processes", 1) <= 1:
+            return
+        # ``dispatch_batches`` moved from ``AcceleratorState`` to ``dataloader_config``
+        # in newer Accelerate; check both. ``None`` (default) means dispatcher will be
+        # used for IterableDataset, so only an explicit ``False`` is broken.
+        dispatch = getattr(state, "dispatch_batches", None)
+        if dispatch is None:
+            dl_cfg = getattr(state, "dataloader_config", None)
+            if dl_cfg is not None:
+                dispatch = getattr(dl_cfg, "dispatch_batches", None)
+        if dispatch is False:
+            raise RuntimeError(
+                "StreamingDataset requires Accelerate's DataLoaderDispatcher "
+                "(``dispatch_batches=True``, the IterableDataset default), but the "
+                "active AcceleratorState has ``dispatch_batches=False``. Non-zero "
+                "ranks would receive no data and the trainer would hang."
+            )
+
     def __iter__(self):
         # IterableDataset with DataLoader workers > 0 would spawn one asyncio loop
         # per worker, each issuing the full request set — silent Nx duplication
@@ -192,6 +227,12 @@ class StreamingDataset(IterableDataset):
                 f"{type(self).__name__} requires dataloader_num_workers=0; "
                 "multiple workers would each spawn an asyncio loop and duplicate requests."
             )
+        # Distributed mode relies on Accelerate's ``DataLoaderDispatcher``: rank 0
+        # iterates and broadcasts; other ranks receive batches. With
+        # ``dispatch_batches=False`` every rank would iterate its own dataset and the
+        # rank-0 guard below would leave non-zero ranks producing nothing — silent
+        # hang or skipped batches. Detect the misconfig at the start of the run.
+        self._verify_accelerate_dispatcher()
         # Accelerate's ``DataLoaderDispatcher`` calls ``__iter__`` on every rank but only
         # pulls from rank 0 (other ranks receive each batch via broadcast). Empty-iter
         # on non-zero ranks so their producer threads don't burn server requests we'd
@@ -202,7 +243,6 @@ class StreamingDataset(IterableDataset):
         # happen in 1-epoch streaming) at least doesn't deadlock.
         q: queue.Queue = queue.Queue(maxsize=self.config.prefetch)
         stop = threading.Event()
-        self._consecutive_skips = 0  # per-iter; tripped in _process, read in _produce
         skip = self._resume_skip
         self._resume_skip = 0  # one-shot
         entries = self.entries[skip:] if skip else self.entries
@@ -239,9 +279,14 @@ class StreamingDataset(IterableDataset):
         Sentinel is enqueued by the caller (``__iter__.run``) after this returns,
         so an exception raised here (e.g. circuit breaker) reaches the consumer
         before the loop's terminating sentinel.
+
+        The circuit-breaker counter lives here (not on ``self``) so the only
+        writer is this single coroutine; ``_process`` tasks just report their
+        outcome via their return value.
         """
         timeout = httpx.Timeout(self.config.request_timeout, connect=10.0)
         threshold = self.config.fail_after_consecutive_skips
+        consecutive_skips = 0
         async with httpx.AsyncClient(timeout=timeout) as client:
             pending: set[asyncio.Task] = set()
             entries_iter = iter(entries)
@@ -257,10 +302,19 @@ class StreamingDataset(IterableDataset):
                         pending.add(asyncio.create_task(self._process(client, entry, q, stop)))
                     if not pending:
                         break
-                    _, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
-                    if self._consecutive_skips >= threshold:
+                    done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+                    # ``task.result()`` re-raises any unexpected exception (e.g. the
+                    # ``fetch_payload_cls`` validation error in ``_process``).
+                    for task in done:
+                        outcome = task.result()
+                        if outcome is True:
+                            consecutive_skips = 0
+                        elif outcome is False:
+                            consecutive_skips += 1
+                        # outcome is None -> entry was unfit pre-fetch; server not at fault
+                    if consecutive_skips >= threshold:
                         raise RuntimeError(
-                            f"{self._consecutive_skips} consecutive _fetch failures "
+                            f"{consecutive_skips} consecutive _fetch failures "
                             f"in {type(self).__name__}; server likely down."
                         )
             finally:
@@ -275,27 +329,28 @@ class StreamingDataset(IterableDataset):
         entry: dict,
         q: queue.Queue,
         stop: threading.Event,
-    ) -> None:
+    ) -> bool | None:
         """Tokenize -> backend fetch -> align -> format -> enqueue.
 
-        Per-sample _fetch errors (and ``None`` returns) are logged and skipped,
-        bumping ``self._consecutive_skips`` for the producer's circuit breaker.
-        Successful enqueue resets the counter.
+        Returns:
+            ``True``  - sample enqueued (resets the circuit breaker).
+            ``False`` - ``_fetch`` raised or returned ``None`` (bumps the
+                        circuit breaker; the server is the suspect).
+            ``None``  - entry was unfit before any backend call (malformed or
+                        truncated away); no effect on the circuit breaker.
         """
         if stop.is_set():
-            return
+            return None
         sample = await asyncio.to_thread(self._tokenize_entry, entry)
         if sample is None:
-            return
+            return None
         try:
             fetched = await self._fetch(client, sample)
         except Exception as e:
             print(f"[streaming] error for {sample['cid']}: {e!r}")
-            self._consecutive_skips += 1
-            return
+            return False
         if fetched is None:
-            self._consecutive_skips += 1
-            return
+            return False
         if self.fetch_payload_cls is not None:
             # ``__required_keys__`` is a TypedDict runtime attribute mypy doesn't
             # track on ``type``; the assignment site guarantees it's a TypedDict.
@@ -310,7 +365,7 @@ class StreamingDataset(IterableDataset):
         data = self._format(fetched)
         # Blocking put -> backpressure when trainer is slow.
         await asyncio.to_thread(q.put, data)
-        self._consecutive_skips = 0
+        return True
 
     def _tokenize_entry(self, entry: dict) -> dict | None:
         """Tokenize a single entry.
@@ -447,11 +502,17 @@ class EagleVllmStreamingDataset(StreamingDataset):
 
     @staticmethod
     def _align_loss_mask(loss_mask: torch.Tensor, n: int) -> torch.Tensor:
-        """Trim or right-pad ``loss_mask`` to length ``n`` to match what vLLM tokenized to."""
+        """Trim or right-pad ``loss_mask`` to length ``n`` to match what vLLM tokenized to.
+
+        Pad value is 0: extra positions emitted by vLLM (BOS handling, the
+        ``max_tokens=1`` decode step) were never seen by the client tokenizer, so
+        the client has no ground-truth label for them. Including them in the loss
+        would supervise against whatever happens to sit at those positions.
+        """
         if loss_mask.shape[0] > n:
             return loss_mask[:n]
         if loss_mask.shape[0] < n:
-            pad = torch.ones(n - loss_mask.shape[0], dtype=loss_mask.dtype)
+            pad = torch.zeros(n - loss_mask.shape[0], dtype=loss_mask.dtype)
             return torch.cat([loss_mask, pad], dim=0)
         return loss_mask
 
@@ -481,8 +542,11 @@ class StreamingResumeCallback(TrainerCallback):
     """Wire HF Trainer's checkpoint resume into :class:`StreamingDataset`.
 
     On resume, fast-forwards the dataset past already-consumed samples so the server
-    is not re-queried. Per-rank skip =
-    ``global_step * per_device_train_batch_size * gradient_accumulation_steps``.
+    is not re-queried. Skip count =
+    ``global_step * per_device_train_batch_size * world_size * gradient_accumulation_steps``
+    — Accelerate's ``DataLoaderDispatcher`` pulls one *global* batch (per-device ×
+    world_size samples) from rank 0's dataset per optimizer micro-step, so the
+    ``world_size`` factor is required even though only rank 0 actually fetches.
 
     Requires ``training_args.ignore_data_skip=True`` (else HF Trainer would also skip,
     doubling the offset). Round-trips correctly only when ``world_size`` and
@@ -490,18 +554,21 @@ class StreamingResumeCallback(TrainerCallback):
     """
 
     def on_train_begin(self, args, state, control, train_dataloader=None, **kwargs):
-        """Push per-rank skip count into the dataset if resuming mid-training."""
+        """Push skip count into the dataset if resuming mid-training."""
         if state.global_step <= 0 or train_dataloader is None:
             return
         ds = train_dataloader.dataset
         if not hasattr(ds, "set_resume_position"):
             return
         consumed = (
-            state.global_step * args.per_device_train_batch_size * args.gradient_accumulation_steps
+            state.global_step
+            * args.per_device_train_batch_size
+            * dist_utils.size()
+            * args.gradient_accumulation_steps
         )
         ds.set_resume_position(consumed)
         if dist_utils.is_master():
             print(
                 f"[StreamingResumeCallback] resuming at global_step={state.global_step}; "
-                f"skipping {consumed} entries per rank"
+                f"skipping {consumed} entries"
             )
