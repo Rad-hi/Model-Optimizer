@@ -41,7 +41,7 @@
 # (typically: --config <yaml> plus OmegaConf dotlist overrides).
 
 SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
-source ${SCRIPT_DIR}/../service_utils.sh
+source "${SCRIPT_DIR}/../service_utils.sh"
 
 ###################################################################################################
 # Container provisioning

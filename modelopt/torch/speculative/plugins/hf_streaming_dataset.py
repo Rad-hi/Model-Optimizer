@@ -46,7 +46,7 @@ from typing import TypedDict
 
 import httpx
 import torch
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from safetensors import safe_open
 from torch.utils.data import IterableDataset, get_worker_info
 from transformers import TrainerCallback
@@ -109,8 +109,8 @@ class StreamingConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     answer_only_loss: bool = False
-    prefetch: int = 64
-    request_timeout: float = 600.0
+    prefetch: int = Field(default=64, ge=1)
+    request_timeout: float = Field(default=600.0, gt=0)
     # Token-level cap applied during tokenization (right-truncation). Must hold
     # ``max_seq_len <= vllm.max_model_len``. ``None`` disables truncation.
     max_seq_len: int | None = None
@@ -119,7 +119,7 @@ class StreamingConfig(BaseModel):
     seed: int = 0
     # Circuit breaker: raise after this many consecutive _fetch failures so a dead
     # server doesn't silently drain the corpus.
-    fail_after_consecutive_skips: int = 16
+    fail_after_consecutive_skips: int = Field(default=16, ge=1)
 
 
 class StreamingDataset(IterableDataset):
