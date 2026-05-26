@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class ModelArguments(BaseModel):
@@ -60,7 +60,7 @@ class DataArguments(BaseModel):
     sample_size: int = -1
     streaming_server_url: str | None = None
     streaming_model_name: str | None = None
-    streaming_prefetch: int = 64
+    streaming_prefetch: int = Field(default=64, ge=1)
     # Mirror of the vLLM connector's ``shared_storage_path``; trainer-side allowlist.
     streaming_shared_storage_path: str | None = None
 
@@ -76,9 +76,16 @@ class DataArguments(BaseModel):
         # Backward-compat: if ``mode`` is left at its default ("online") but a mode-specific
         # field is set, promote to the corresponding mode. Explicit ``mode`` always wins.
         if self.mode == "online":
-            if self.offline_data_path is not None:
+            has_offline = self.offline_data_path is not None
+            has_streaming = self.streaming_server_url is not None
+            if has_offline and has_streaming:
+                raise ValueError(
+                    "ambiguous: set data.mode explicitly when both offline_data_path "
+                    "and streaming_server_url are set"
+                )
+            if has_offline:
                 self.mode = "offline"
-            elif self.streaming_server_url is not None:
+            elif has_streaming:
                 self.mode = "streaming"
         if self.mode == "offline" and not self.offline_data_path:
             raise ValueError("data.mode='offline' requires data.offline_data_path")

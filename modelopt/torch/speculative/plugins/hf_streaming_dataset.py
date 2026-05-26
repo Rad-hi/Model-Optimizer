@@ -539,6 +539,11 @@ class StreamingResumeCallback(TrainerCallback):
         ds = train_dataloader.dataset
         if not hasattr(ds, "set_resume_position"):
             return
+        if not getattr(args, "ignore_data_skip", False):
+            raise RuntimeError(
+                "StreamingResumeCallback requires ignore_data_skip=True to avoid "
+                "double-skipping on resume."
+            )
         consumed = (
             state.global_step
             * args.per_device_train_batch_size

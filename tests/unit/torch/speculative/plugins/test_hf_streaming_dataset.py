@@ -30,6 +30,9 @@ import pytest
 import safetensors.torch
 import torch
 
+# hf_streaming_dataset imports TrainerCallback / LabelSmoother at module scope.
+pytest.importorskip("transformers")
+
 from modelopt.torch.speculative.plugins import hf_streaming_dataset
 from modelopt.torch.speculative.plugins.hf_streaming_dataset import (
     EagleVllmStreamingConfig,
