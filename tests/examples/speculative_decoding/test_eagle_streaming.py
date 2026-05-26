@@ -116,7 +116,6 @@ def test_streaming_eagle_training(
         "data.mode=streaming",
         f"data.streaming_server_url={mock_vllm_server}",
         f"data.streaming_model_name={tiny_llama_path}",
-        "data.streaming_max_seq_len=64",
         "data.streaming_prefetch=2",
         f"training.output_dir={output_dir}",
         "training.num_train_epochs=1",

@@ -26,18 +26,11 @@ specialize along two axes:
   :meth:`_format`.
 
 :class:`EagleVllmStreamingDataset` is currently the only concrete
-combination (Eagle algorithm × vLLM backend); future combinations (e.g.
-Eagle × TRT-LLM, distillation × vLLM) live as sibling subclasses.
+combination (Eagle algorithm × vLLM backend); future combinations live as
+sibling subclasses.
 
-Design notes:
-- One epoch only. Spinning a fresh producer thread per ``__iter__`` would re-issue
-  every request, which is wasteful; if you want multi-epoch, pre-dump instead.
-- Lazy: tokenization and HTTP fetch happen during iteration. Memory and startup
-  time stay O(prefetch), so this scales to large jsonls without pre-slicing.
-- IterableDataset, not Map: random ``__getitem__(i)`` would defeat the point of
-  letting the backend batch many in-flight requests.
-- Strict requirement: ``dataloader_num_workers=0``. Multiple workers would each
-  spawn their own asyncio thread and hammer the server with duplicate work.
+Requires ``dataloader_num_workers=0``: multiple workers would each spawn their
+own asyncio loop and issue duplicate requests against the server.
 """
 
 from __future__ import annotations
@@ -65,28 +58,19 @@ IGNORE_TOKEN_ID = LabelSmoother.ignore_index
 _SENTINEL = object()
 
 
-def estimate_conversation_chars(entry: dict) -> int:
-    """Sum the character count across all messages in an entry.
-
-    Cheap proxy for tokenized length when paired with a chars-per-token ratio. Returns
-    0 for entries with no recognized messages list, so callers can filter them out too.
-    """
-    convs = entry.get("messages") or entry.get("conversations") or []
-    if not isinstance(convs, list):
-        return 0
-    return sum(len(m.get("content", "") or "") for m in convs if isinstance(m, dict))
-
-
 def _tokenize_with_loss_mask(
     tokenizer,
     conversations: list,
     answer_only_loss: bool,
+    max_seq_len: int | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Tokenize one conversation and derive its loss mask in the same call.
 
     Single ``apply_chat_template`` invocation so ``input_ids`` and ``loss_mask`` cannot
     drift. When ``answer_only_loss=True`` the chat template must carry ``{% generation %}``
-    tags so the tokenizer can return ``assistant_masks``.
+    tags so the tokenizer can return ``assistant_masks``. When ``max_seq_len`` is set,
+    truncation is delegated to the tokenizer so ids and assistant_masks are truncated
+    in lockstep.
     """
     out = tokenizer.apply_chat_template(
         conversations,
@@ -94,6 +78,8 @@ def _tokenize_with_loss_mask(
         return_dict=True,
         return_assistant_tokens_mask=answer_only_loss,
         add_generation_prompt=False,
+        truncation=max_seq_len is not None,
+        max_length=max_seq_len,
     )
     input_ids = out["input_ids"]
     seq_len = input_ids.shape[-1]
@@ -124,13 +110,14 @@ class StreamingConfig(BaseModel):
     answer_only_loss: bool = False
     prefetch: int = 64
     request_timeout: float = 600.0
-    # Same value on every rank — the dataset shuffles with this seed, then stripes
-    # by rank, so identical seeds across ranks are required for the partition to
-    # be a true partition (no overlap, no gaps).
+    # Token-level cap applied during tokenization (right-truncation). Must hold
+    # ``max_seq_len <= vllm.max_model_len``. ``None`` disables truncation.
+    max_seq_len: int | None = None
+    # Must be identical on every rank — the dataset shuffles with this seed then
+    # stripes by rank, so equal seeds are required for the partition to be disjoint.
     seed: int = 0
-    # Circuit breaker: raise after this many consecutive _fetch failures (network
-    # errors, 5xx, malformed responses). High enough to absorb transient blips,
-    # low enough that a dead server doesn't silently drain the corpus.
+    # Circuit breaker: raise after this many consecutive _fetch failures so a dead
+    # server doesn't silently drain the corpus.
     fail_after_consecutive_skips: int = 16
 
 
@@ -160,16 +147,10 @@ class StreamingDataset(IterableDataset):
     ):
         """Hold a per-rank slice of ``entries``; tokenize and fetch lazily during iteration.
 
-        Length filtering is the caller's responsibility — apply a cheap char-count
-        pre-filter (see :func:`estimate_conversation_chars`) on ``entries`` before
-        constructing the dataset. Anything that slips through and gets rejected by
-        the server is skipped silently.
-
         DDP sharding: ``entries`` is the *full* corpus on every rank. We shuffle with
         ``config.seed`` (identical on all ranks) and then take ``[rank::world_size]``,
         so the union across ranks is the shuffled corpus, no overlap. ``__len__``
-        returns the per-rank length, matching PyTorch's ``IterableDataset`` convention
-        (HF Trainer / DataLoader does not multiply by world_size).
+        returns the per-rank length, matching PyTorch's ``IterableDataset`` convention.
         """
         if not entries:
             raise ValueError("entries is empty")
@@ -327,14 +308,24 @@ class StreamingDataset(IterableDataset):
         self._consecutive_skips = 0
 
     def _tokenize_entry(self, entry: dict) -> dict | None:
-        """Tokenize a single entry. Returns None for entries missing ``cid`` or ``messages``."""
+        """Tokenize a single entry.
+
+        Returns ``None`` for entries missing ``cid`` / ``messages``, or when
+        right-truncation to ``max_seq_len`` drops the entire supervised span
+        (``answer_only_loss`` mode with the assistant turn at the tail).
+        """
         cid = entry.get("conversation_id") or entry.get("uuid")
         convs = entry.get("messages") or entry.get("conversations")
         if cid is None or not convs or not isinstance(convs, list):
             return None
         input_ids, loss_mask = _tokenize_with_loss_mask(
-            self.tokenizer, convs, self.config.answer_only_loss
+            self.tokenizer,
+            convs,
+            self.config.answer_only_loss,
+            max_seq_len=self.config.max_seq_len,
         )
+        if int(loss_mask.sum()) == 0:
+            return None
         return {
             "cid": str(cid),
             "token_ids": input_ids.squeeze(0).tolist(),
@@ -344,22 +335,9 @@ class StreamingDataset(IterableDataset):
     async def _fetch(self, client: httpx.AsyncClient, sample: dict) -> dict | None:
         """Backend hook: send the request and decode the server's response into a dict.
 
-        Override in subclass.
-
-        Returns:
-            A dict whose required keys are declared by :attr:`fetch_payload_cls`
-            (the algorithm-level contract). Any scratch resources (per-request
-            files, mmap'd buffers) should be released before returning. Return
-            ``None`` to skip the sample.
-
-        Note:
-            If a future backend needs to return zero-copy mmap views (tensor
-            lifetime tied to the scratch file), reintroduce a deferred-cleanup
-            hook here: extend the return value with an optional ``cleanup``
-            callable, have ``_process`` enqueue ``{"data": ..., "cleanup": ...}``,
-            and run ``cleanup()`` in ``__iter__``'s ``finally`` after the consumer
-            yields. The current eager-cleanup contract was chosen because every
-            backend so far materializes a real copy in ``_fetch``.
+        Override in subclass. Returns a dict whose required keys are declared by
+        :attr:`fetch_payload_cls`. Any scratch resources (per-request files, mmap'd
+        buffers) must be released before returning. Return ``None`` to skip the sample.
         """
         raise NotImplementedError("Subclasses must implement _fetch")
 
@@ -497,16 +475,13 @@ class EagleVllmStreamingDataset(StreamingDataset):
 class StreamingResumeCallback(TrainerCallback):
     """Wire HF Trainer's checkpoint resume into :class:`StreamingDataset`.
 
-    On train begin, if ``state.global_step > 0`` (resuming from a checkpoint),
-    tell the dataset to fast-forward past samples already consumed in the prior
-    run so the server is not re-queried for them.
+    On resume, fast-forwards the dataset past already-consumed samples so the server
+    is not re-queried. Per-rank skip =
+    ``global_step * per_device_train_batch_size * gradient_accumulation_steps``.
 
-    Per-rank skip = ``global_step * per_device_train_batch_size * gradient_accumulation_steps``.
-
-    Requires ``training_args.ignore_data_skip=True`` (else HF Trainer would also
-    skip, doubling the offset — ``main.py`` sets this for streaming mode).
-    Resume only round-trips correctly when ``world_size`` and ``config.seed``
-    match the original run.
+    Requires ``training_args.ignore_data_skip=True`` (else HF Trainer would also skip,
+    doubling the offset). Round-trips correctly only when ``world_size`` and
+    ``config.seed`` match the original run.
     """
 
     def on_train_begin(self, args, state, control, train_dataloader=None, **kwargs):

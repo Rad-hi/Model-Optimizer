@@ -60,7 +60,6 @@ class DataArguments(BaseModel):
     sample_size: int = -1
     streaming_server_url: str | None = None
     streaming_model_name: str | None = None
-    streaming_max_seq_len: int = 2048
     streaming_prefetch: int = 64
 
     @field_validator("sample_size")
