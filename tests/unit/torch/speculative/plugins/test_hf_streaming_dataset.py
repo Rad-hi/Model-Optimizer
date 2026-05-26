@@ -237,6 +237,7 @@ def test_eagle_vllm_dataset_end_to_end(tmp_path, patch_dist, monkeypatch):
         config=EagleVllmStreamingConfig(
             server_url="http://mock:8000",
             model="mock-model",
+            shared_storage_root=str(scratch),
             prefetch=2,
             seed=0,
         ),
@@ -268,3 +269,45 @@ def test_eagle_vllm_dataset_end_to_end(tmp_path, patch_dist, monkeypatch):
         assert b["labels"][-1].item() == hf_streaming_dataset.IGNORE_TOKEN_ID
 
     assert list(scratch.iterdir()) == [], "scratch files must be unlinked after fetch"
+
+
+def test_path_outside_shared_storage_root_is_rejected(tmp_path, patch_dist, monkeypatch):
+    """Out-of-root path from server is not opened or unlinked."""
+    patch_dist(0, 1)
+    seq, n_layers, hidden = 8, 3, 16
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    forbidden = outside / "secret.safetensors"
+    _write_canned_safetensors(forbidden, seq, n_layers, hidden)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"kv_transfer_params": {"hidden_states_path": str(forbidden)}},
+        )
+
+    real_async_client = httpx.AsyncClient
+
+    def mock_async_client(*args, **kwargs):
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real_async_client(*args, **kwargs)
+
+    monkeypatch.setattr(hf_streaming_dataset.httpx, "AsyncClient", mock_async_client)
+
+    ds = EagleVllmStreamingDataset(
+        entries=[{"conversation_id": "c-0", "messages": [{"role": "user", "content": "x"}]}],
+        tokenizer=_tokenizer_returning(seq),
+        config=EagleVllmStreamingConfig(
+            server_url="http://mock:8000",
+            model="mock-model",
+            shared_storage_root=str(allowed),
+            fail_after_consecutive_skips=100,
+            prefetch=1,
+            seed=0,
+        ),
+    )
+
+    assert list(ds) == []
+    assert forbidden.exists(), "rejected path must not be unlinked"

@@ -168,14 +168,15 @@ done
 echo "vllm serve ready."
 
 # Train. dataloader_num_workers must be 0 (the streaming dataset owns one
-# asyncio loop per process; multi-worker would duplicate it). Server URL and
-# served-model-name are injected here so callers can stick to model-agnostic
-# overrides in their YAML.
+# asyncio loop per process; multi-worker would duplicate it). Server URL,
+# served-model-name, and ``shared_storage_path`` (must match the connector's,
+# used as the trainer-side allowlist) are injected here.
 echo "Launching trainer on GPUs=$TRAIN_GPUS..."
 CUDA_VISIBLE_DEVICES="$TRAIN_GPUS" bash modules/Model-Optimizer/examples/speculative_decoding/launch_train.sh \
     "${@}" \
     data.streaming_server_url="http://$SERVE_HOST:$SERVE_PORT" \
     data.streaming_model_name="$HF_MODEL_CKPT" \
+    data.streaming_shared_storage_path="$SERVE_SCRATCH" \
     training.dataloader_num_workers=0
 
 python3 modules/Model-Optimizer/examples/speculative_decoding/scripts/export_hf_checkpoint.py \

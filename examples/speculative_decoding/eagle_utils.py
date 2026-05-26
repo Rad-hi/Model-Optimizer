@@ -91,6 +91,7 @@ def make_speculative_data_module(
         streaming_cfg = EagleVllmStreamingConfig(
             server_url=data_args.streaming_server_url,
             model=data_args.streaming_model_name,
+            shared_storage_root=data_args.streaming_shared_storage_path,
             max_seq_len=train_len,
             answer_only_loss=answer_only_loss,
             prefetch=data_args.streaming_prefetch,

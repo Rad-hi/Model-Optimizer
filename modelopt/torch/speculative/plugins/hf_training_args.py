@@ -61,6 +61,8 @@ class DataArguments(BaseModel):
     streaming_server_url: str | None = None
     streaming_model_name: str | None = None
     streaming_prefetch: int = 64
+    # Mirror of the vLLM connector's ``shared_storage_path``; trainer-side allowlist.
+    streaming_shared_storage_path: str | None = None
 
     @field_validator("sample_size")
     @classmethod
@@ -81,10 +83,14 @@ class DataArguments(BaseModel):
         if self.mode == "offline" and not self.offline_data_path:
             raise ValueError("data.mode='offline' requires data.offline_data_path")
         if self.mode == "streaming" and not (
-            self.streaming_server_url and self.streaming_model_name
+            self.streaming_server_url
+            and self.streaming_model_name
+            and self.streaming_shared_storage_path
         ):
             raise ValueError(
-                "data.mode='streaming' requires data.streaming_server_url and data.streaming_model_name"
+                "data.mode='streaming' requires data.streaming_server_url, "
+                "data.streaming_model_name, and data.streaming_shared_storage_path "
+                "(the trainer-side allowlist for paths returned by the vLLM server)"
             )
         return self
 

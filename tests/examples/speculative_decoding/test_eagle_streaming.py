@@ -88,17 +88,17 @@ def _make_handler(scratch_dir: Path):
 
 @pytest.fixture
 def mock_vllm_server(tmp_path_factory):
-    """Spin up a stdlib HTTPServer pretending to be a vLLM hidden-states endpoint.
+    """Stdlib HTTPServer mimicking a vLLM hidden-states endpoint.
 
-    Yields the base URL; serves on a kernel-assigned loopback port so concurrent
-    runs don't collide.
+    Yields ``(base_url, scratch_dir)`` — scratch_dir is the trainer's
+    ``shared_storage_root`` allowlist.
     """
     scratch = tmp_path_factory.mktemp("vllm_scratch")
     server = HTTPServer(("127.0.0.1", 0), _make_handler(scratch))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        yield f"http://127.0.0.1:{server.server_port}"
+        yield f"http://127.0.0.1:{server.server_port}", scratch
     finally:
         server.shutdown()
         thread.join(timeout=5)
@@ -109,13 +109,15 @@ def test_streaming_eagle_training(
 ):
     """Train EAGLE3 in streaming mode end-to-end against the mocked server."""
     output_dir = tmp_path_factory.mktemp("eagle_streaming_ckpt")
+    server_url, scratch = mock_vllm_server
 
     overrides = [
         f"model.model_name_or_path={tiny_llama_path}",
         f"data.data_path={tiny_conversations_path}",
         "data.mode=streaming",
-        f"data.streaming_server_url={mock_vllm_server}",
+        f"data.streaming_server_url={server_url}",
         f"data.streaming_model_name={tiny_llama_path}",
+        f"data.streaming_shared_storage_path={scratch}",
         "data.streaming_prefetch=2",
         f"training.output_dir={output_dir}",
         "training.num_train_epochs=1",
