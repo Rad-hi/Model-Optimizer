@@ -16,11 +16,9 @@
 """End-to-end CI test for the streaming speculative-decoding workflow.
 
 Drives ``launch_train.sh`` in ``data.mode=streaming`` against an in-process
-mocked HTTP server that mimics ``vllm serve`` with
-``ExampleHiddenStatesConnector``. Exercises ``main.py``'s mode dispatch,
-``EagleVllmStreamingDataset``, the resume-callback wiring, and the full
-Trainer step — without requiring real vLLM (which would need a separate GPU,
-several minutes of warmup, and the connector plugin).
+HTTP server that mimics ``vllm serve`` with ``ExampleHiddenStatesConnector``,
+so the full mode-dispatch → dataset → collator → Trainer chain runs without
+needing a real vLLM instance.
 """
 
 import json
@@ -54,8 +52,10 @@ _TINY_EAGLE_ARCH = [
 
 
 def _make_handler(scratch_dir: Path):
-    """Stdlib HTTP handler that mimics vLLM's ExampleHiddenStatesConnector:
-    per request, write a safetensors file and reply with its path."""
+    """Stdlib HTTP handler that mimics vLLM's ExampleHiddenStatesConnector.
+
+    Per request, writes a safetensors file and replies with its path.
+    """
     counter = {"n": 0}
 
     class _Handler(BaseHTTPRequestHandler):
@@ -132,7 +132,5 @@ def test_streaming_eagle_training(
         setup_free_port=True,
     )
 
-    # Training must produce at least one checkpoint (validates the full
-    # mode-dispatch → dataset → collator → trainer step chain).
     ckpts = list(output_dir.rglob("checkpoint-*"))
     assert ckpts, f"no checkpoint produced in {output_dir}"

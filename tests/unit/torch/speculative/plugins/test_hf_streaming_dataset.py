@@ -13,11 +13,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for StreamingDataset's DDP sharding contract.
+"""Tests for StreamingDataset's DDP contract.
 
 We do not spin up real torch.distributed; instead we monkeypatch the helper that
-reads rank/world_size. The dataset only needs to see the right tuple to compute
-its shard.
+reads rank/world_size. Sharding itself is delegated to Accelerate's
+``DataLoaderDispatcher`` (every rank holds the full corpus; only rank 0 iterates).
+These tests check the corpus-handling and rank-0-only-iter properties on which
+that delegation relies.
 """
 
 from pathlib import Path
@@ -38,7 +40,7 @@ from modelopt.torch.speculative.plugins.hf_streaming_dataset import (
 
 
 def _entries(n: int) -> list[dict]:
-    """Just enough shape for __init__; we never iterate so tokenizer is unused."""
+    """Minimal entry shape; ``id`` is the only field tests read back."""
     return [{"id": i} for i in range(n)]
 
 
@@ -47,8 +49,8 @@ def patch_dist(monkeypatch):
     """Return a setter; tests call it with (rank, world) to simulate a DDP rank.
 
     Patches ``modelopt.torch.utils.distributed.rank/size`` as imported into the
-    streaming dataset module (``dist_utils``); the dataset calls these once in
-    ``__init__`` to compute its shard.
+    streaming dataset module (``dist_utils``). The dataset reads these in
+    ``__init__`` for logging and in ``__iter__`` for the rank-0-only gate.
     """
 
     def _set(rank: int, world: int):
@@ -63,37 +65,29 @@ def _entry_ids(ds: StreamingDataset) -> list[int]:
 
 
 @pytest.mark.parametrize("world", [1, 2, 3, 8])
-def test_shards_partition_corpus(patch_dist, world):
-    """Union of all ranks' entries == full corpus, with no overlap."""
+def test_every_rank_holds_full_corpus(patch_dist, world):
+    """Each rank must see all entries — Accelerate's dispatcher does the sharding,
+    so any per-rank pre-shard here would shrink rank 0's view to 1/N and break
+    ``max_steps``.
+    """
     corpus = _entries(100)
-    cfg = StreamingConfig(seed=42)
-
-    seen: list[int] = []
-    counts: list[int] = []
     for rank in range(world):
         patch_dist(rank, world)
-        ds = StreamingDataset(corpus, tokenizer=MagicMock(), config=cfg)
-        ids = _entry_ids(ds)
-        counts.append(len(ids))
-        seen.extend(ids)
-
-    assert sorted(seen) == list(range(100)), "shards must cover the corpus exactly once"
-    assert max(counts) - min(counts) <= 1, f"shard sizes unbalanced: {counts}"
+        ds = StreamingDataset(corpus, tokenizer=MagicMock(), config=StreamingConfig(seed=42))
+        assert sorted(_entry_ids(ds)) == list(range(100))
 
 
-def test_same_seed_same_partition(patch_dist):
-    """Two constructions with the same seed must yield identical shards on a given rank."""
+def test_same_seed_same_order(patch_dist):
+    """The shuffle is what makes rank 0's fetch order deterministic across reruns."""
     corpus = _entries(50)
-    cfg = StreamingConfig(seed=7)
-    patch_dist(1, 4)
-    a = _entry_ids(StreamingDataset(corpus, tokenizer=MagicMock(), config=cfg))
-    b = _entry_ids(StreamingDataset(corpus, tokenizer=MagicMock(), config=cfg))
+    patch_dist(0, 1)
+    a = _entry_ids(StreamingDataset(corpus, tokenizer=MagicMock(), config=StreamingConfig(seed=7)))
+    b = _entry_ids(StreamingDataset(corpus, tokenizer=MagicMock(), config=StreamingConfig(seed=7)))
     assert a == b
 
 
 def test_different_seed_different_order(patch_dist):
-    """Sanity: changing the seed actually reshuffles (else the shared-seed contract
-    would be vacuous)."""
+    """Sanity: changing the seed actually reshuffles (else seed is vacuous)."""
     corpus = _entries(50)
     patch_dist(0, 1)
     a = _entry_ids(StreamingDataset(corpus, tokenizer=MagicMock(), config=StreamingConfig(seed=1)))
@@ -102,15 +96,13 @@ def test_different_seed_different_order(patch_dist):
     assert sorted(a) == sorted(b)
 
 
-def test_empty_shard_raises(patch_dist):
-    """world_size > len(entries) leaves some ranks empty -> would deadlock DDP. Fail loud.
-
-    With 3 entries striped across 5 ranks, rank 4 always gets 0 entries regardless
-    of which permutation the seed produces.
-    """
-    patch_dist(4, 5)
-    with pytest.raises(ValueError, match="got 0 entries after sharding"):
-        StreamingDataset(_entries(3), tokenizer=MagicMock(), config=StreamingConfig(seed=0))
+def test_non_rank_zero_iter_is_empty(patch_dist):
+    """Non-zero ranks must yield nothing on ``__iter__`` — their producer would burn
+    server requests that ``DataLoaderDispatcher`` would discard."""
+    corpus = _entries(8)
+    patch_dist(2, 4)
+    ds = StreamingDataset(corpus, tokenizer=MagicMock(), config=StreamingConfig(seed=0))
+    assert list(iter(ds)) == []
 
 
 def test_iter_rejects_dataloader_workers(patch_dist, monkeypatch):
@@ -178,14 +170,6 @@ def test_circuit_breaker_trips_on_consecutive_fetch_failures(patch_dist):
     )
     with pytest.raises(RuntimeError, match="consecutive _fetch failures"):
         list(ds)
-
-
-# ---------------------------------------------------------------------------
-# Integration test: EagleVllmStreamingDataset against a mocked vLLM server.
-# Exercises the full pipeline (HTTP → safetensors → align → format) without
-# launching real vLLM. The transport is mocked but the safetensors IO,
-# tensor reshaping, and dict assembly are real.
-# ---------------------------------------------------------------------------
 
 
 def _write_canned_safetensors(path: Path, seq: int, n_layers: int, hidden: int) -> None:
@@ -283,5 +267,4 @@ def test_eagle_vllm_dataset_end_to_end(tmp_path, patch_dist, monkeypatch):
         assert torch.equal(b["labels"][:-1], b["input_ids"][1:])
         assert b["labels"][-1].item() == hf_streaming_dataset.IGNORE_TOKEN_ID
 
-    # Scratch files must be unlinked after fetch
-    assert list(scratch.iterdir()) == []
+    assert list(scratch.iterdir()) == [], "scratch files must be unlinked after fetch"

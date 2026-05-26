@@ -145,31 +145,30 @@ class StreamingDataset(IterableDataset):
         tokenizer,
         config: StreamingConfig | None = None,
     ):
-        """Hold a per-rank slice of ``entries``; tokenize and fetch lazily during iteration.
+        """Hold the *full* corpus on every rank; tokenize and fetch lazily during iteration.
 
-        DDP sharding: ``entries`` is the *full* corpus on every rank. We shuffle with
-        ``config.seed`` (identical on all ranks) and then take ``[rank::world_size]``,
-        so the union across ranks is the shuffled corpus, no overlap. ``__len__``
-        returns the per-rank length, matching PyTorch's ``IterableDataset`` convention.
+        DDP sharding is delegated to Accelerate, which wraps any ``IterableDataset`` in
+        ``DataLoaderDispatcher`` (its default for iterables): rank 0 alone consumes the
+        underlying dataset and broadcasts each batch to the other ranks. Pre-sharding
+        the corpus here would shrink rank 0's view to 1/N and cap ``max_steps`` at
+        ``corpus / N**2``. We keep the full corpus on every rank and rely on
+        :meth:`__iter__`'s rank-0 guard so non-zero ranks don't burn server requests.
+
+        Shuffling with ``config.seed`` still happens (only rank 0's order matters, but
+        applying it everywhere keeps the contract simple and the seed reproducible).
         """
         if not entries:
             raise ValueError("entries is empty")
         self.tokenizer = tokenizer
         self.config = config if config is not None else self.config_cls()
 
-        rank, world = dist_utils.rank(), dist_utils.size()
         indices = list(range(len(entries)))
         random.Random(self.config.seed).shuffle(indices)
-        indices = indices[rank::world]
-        if not indices:
-            raise ValueError(
-                f"rank {rank}/{world} got 0 entries after sharding "
-                f"(corpus has {len(entries)}); need len(entries) >= world_size"
-            )
         self.entries = [entries[i] for i in indices]
+        rank, world = dist_utils.rank(), dist_utils.size()
         print(
             f"[{type(self).__name__}] rank {rank}/{world}: "
-            f"{len(self.entries)}/{len(entries)} entries"
+            f"holds {len(self.entries)} entries (full corpus; rank 0 fetches)"
         )
 
     def __len__(self) -> int:
@@ -193,6 +192,12 @@ class StreamingDataset(IterableDataset):
                 f"{type(self).__name__} requires dataloader_num_workers=0; "
                 "multiple workers would each spawn an asyncio loop and duplicate requests."
             )
+        # Accelerate's ``DataLoaderDispatcher`` calls ``__iter__`` on every rank but only
+        # pulls from rank 0 (other ranks receive each batch via broadcast). Empty-iter
+        # on non-zero ranks so their producer threads don't burn server requests we'd
+        # never use.
+        if dist_utils.rank() != 0:
+            return
         # Fresh producer per __iter__ call so re-iteration (which shouldn't
         # happen in 1-epoch streaming) at least doesn't deadlock.
         q: queue.Queue = queue.Queue(maxsize=self.config.prefetch)

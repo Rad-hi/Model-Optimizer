@@ -77,11 +77,8 @@ def make_speculative_data_module(
 
     mode = getattr(data_args, "mode", "online")
     if mode == "streaming":
-        # Trainer is an HTTP client of a running vllm serve; samples stream in lazily.
-        # Length is bounded by ``train_len`` — the dataset right-truncates during
-        # tokenization, so the same value drives both vllm's prompt length and the
-        # collator's pad/truncate target. Caller is responsible for ensuring
-        # ``train_len <= vllm.max_model_len``.
+        # ``train_len`` right-truncates during tokenization and is also the collator's
+        # pad target; caller must ensure ``train_len <= vllm.max_model_len``.
         print_rank_0(f"Streaming hidden states from {data_args.streaming_server_url}")
         from modelopt.torch.speculative.plugins.hf_streaming_dataset import (
             EagleVllmStreamingConfig,
