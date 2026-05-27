@@ -57,8 +57,9 @@ def patch_dist(monkeypatch):
     """
 
     def _set(rank: int, world: int):
-        monkeypatch.setattr(hf_streaming_dataset.dist_utils, "rank", lambda: rank)
-        monkeypatch.setattr(hf_streaming_dataset.dist_utils, "size", lambda: world)
+        # ``is_master`` etc. call ``rank(group=...)`` / ``size(group=...)`` — match the signature.
+        monkeypatch.setattr(hf_streaming_dataset.dist_utils, "rank", lambda group=None: rank)
+        monkeypatch.setattr(hf_streaming_dataset.dist_utils, "size", lambda group=None: world)
 
     return _set
 

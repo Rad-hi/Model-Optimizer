@@ -53,6 +53,7 @@ from transformers import TrainerCallback
 from transformers.trainer_pt_utils import LabelSmoother
 
 from modelopt.torch.utils import distributed as dist_utils
+from modelopt.torch.utils import print_rank_0, warn_rank_0
 
 IGNORE_TOKEN_ID = LabelSmoother.ignore_index
 
@@ -166,7 +167,7 @@ class StreamingDataset(IterableDataset):
         random.Random(self.config.seed).shuffle(indices)
         self.entries = [entries[i] for i in indices]
         rank, world = dist_utils.rank(), dist_utils.size()
-        print(
+        print_rank_0(
             f"[{type(self).__name__}] rank {rank}/{world}: "
             f"holds {len(self.entries)} entries (full corpus; rank 0 fetches)"
         )
@@ -263,6 +264,12 @@ class StreamingDataset(IterableDataset):
         """Stream ``entries`` through a sliding window of at most ``prefetch`` in-flight tasks.
 
         Counter is local (single writer); ``_process`` tasks report outcome via return value.
+
+        Note: the circuit breaker has *batch-level* granularity, not per-task. When
+        ``asyncio.wait(..., FIRST_COMPLETED)`` returns several tasks completed in the same
+        loop turn, we iterate ``done`` (a Python set), so the final value of
+        ``consecutive_skips`` depends on set iteration order — not strict temporal order.
+        For the breaker's purpose (detect a dead server), batch granularity is sufficient.
         """
         timeout = httpx.Timeout(self.config.request_timeout, connect=10.0)
         threshold = self.config.fail_after_consecutive_skips
@@ -321,7 +328,7 @@ class StreamingDataset(IterableDataset):
         try:
             fetched = await self._fetch(client, sample)
         except Exception as e:
-            print(f"[streaming] error for {sample['cid']}: {e!r}")
+            warn_rank_0(f"[streaming] error for {sample['cid']}: {e!r}")
             return False
         if fetched is None:
             return False
@@ -455,14 +462,29 @@ class EagleVllmStreamingDataset(StreamingDataset):
         body = r.json()
         path = (body.get("kv_transfer_params") or {}).get("hidden_states_path")
         if path is None:
-            print(f"[streaming] no hidden_states_path for {sample['cid']}")
+            warn_rank_0(f"[streaming] no hidden_states_path for {sample['cid']}")
             return None
         if not self._path_under_root(path):
-            print(f"[streaming] path outside shared_storage_root for {sample['cid']}: {path!r}")
+            warn_rank_0(
+                f"[streaming] path outside shared_storage_root for {sample['cid']}: {path!r}"
+            )
             return None
         token_ids, hidden_states = await asyncio.to_thread(self._load_safetensors, path)
-        # vLLM may capture a different number of positions than we tokenized (e.g. the
-        # decode step from ``max_tokens=1``, or BOS handling edge cases). Realign here.
+        # Contract: the server tokenization is the client's pre-tokenized prompt
+        # verbatim, plus at most one decode-step token at the tail (from
+        # ``max_tokens=1``). Anything else (e.g. server-side BOS prepend, chat
+        # templating, tokenizer drift) means ``loss_mask`` no longer aligns to
+        # the supervised positions, so fail loudly rather than silently train
+        # on misaligned tokens.
+        client_ids = torch.as_tensor(sample["token_ids"], dtype=token_ids.dtype)
+        n = client_ids.shape[0]
+        if token_ids.shape[0] not in (n, n + 1) or not torch.equal(token_ids[:n], client_ids):
+            raise RuntimeError(
+                f"server token_ids drift for {sample['cid']}: "
+                f"client_len={n}, server_len={token_ids.shape[0]}; "
+                "the server must consume the pre-tokenized prompt verbatim "
+                "(no BOS prepend or chat templating)"
+            )
         loss_mask = self._align_loss_mask(sample["loss_mask"], token_ids.shape[0])
         return {
             "token_ids": token_ids,
@@ -494,7 +516,13 @@ class EagleVllmStreamingDataset(StreamingDataset):
 
     @staticmethod
     def _align_loss_mask(loss_mask: torch.Tensor, n: int) -> torch.Tensor:
-        """Trim or right-pad ``loss_mask`` to length ``n`` (pad with 0; no client-side label)."""
+        """Trim or right-pad ``loss_mask`` to length ``n``.
+
+        Caller guarantees the server-side token sequence is a strict prefix of
+        the client-side sequence (or the same length), so the only realignment
+        ever needed is at the tail — pad the optional decode-step position
+        with 0 (no client-side label).
+        """
         if loss_mask.shape[0] > n:
             return loss_mask[:n]
         if loss_mask.shape[0] < n:
@@ -551,8 +579,7 @@ class StreamingResumeCallback(TrainerCallback):
             * args.gradient_accumulation_steps
         )
         ds.set_resume_position(consumed)
-        if dist_utils.is_master():
-            print(
-                f"[StreamingResumeCallback] resuming at global_step={state.global_step}; "
-                f"skipping {consumed} entries"
-            )
+        print_rank_0(
+            f"[StreamingResumeCallback] resuming at global_step={state.global_step}; "
+            f"skipping {consumed} entries"
+        )
