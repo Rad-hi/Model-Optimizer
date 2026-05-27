@@ -49,7 +49,11 @@ class DataArguments(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    mode: Literal["online", "offline", "streaming"] = "online"
+    # ``None`` is the sentinel "user did not set mode"; auto-promoted from
+    # offline_data_path / streaming_server_url. An explicit value (including ``"online"``)
+    # is always respected, even with stale mode-specific fields present. Always resolved
+    # to one of the three string literals by ``_check_mode_requirements`` before use.
+    mode: Literal["online", "offline", "streaming"] | None = None
     data_path: str | None = None
     offline_data_path: str | None = None
     lazy_preprocess: bool = True
@@ -73,9 +77,10 @@ class DataArguments(BaseModel):
 
     @model_validator(mode="after")
     def _check_mode_requirements(self) -> DataArguments:
-        # Backward-compat: if ``mode`` is left at its default ("online") but a mode-specific
-        # field is set, promote to the corresponding mode. Explicit ``mode`` always wins.
-        if self.mode == "online":
+        # Auto-promote only when ``mode`` is unset by the user (sentinel ``None``). An
+        # explicit ``mode`` — including ``"online"`` — is always respected so stale
+        # ``streaming_server_url`` / ``offline_data_path`` leftovers can't silently flip it.
+        if self.mode is None:
             has_offline = self.offline_data_path is not None
             has_streaming = self.streaming_server_url is not None
             if has_offline and has_streaming:
@@ -83,10 +88,7 @@ class DataArguments(BaseModel):
                     "ambiguous: set data.mode explicitly when both offline_data_path "
                     "and streaming_server_url are set"
                 )
-            if has_offline:
-                self.mode = "offline"
-            elif has_streaming:
-                self.mode = "streaming"
+            self.mode = "offline" if has_offline else "streaming" if has_streaming else "online"
         if self.mode == "offline" and not self.offline_data_path:
             raise ValueError("data.mode='offline' requires data.offline_data_path")
         if self.mode == "streaming" and not (
