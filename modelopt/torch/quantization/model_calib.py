@@ -254,6 +254,7 @@ def max_calibrate(
     forward_loop: ForwardLoop | None = None,
     distributed_sync=True,
     sync_expert_weight_amax=False,
+    bootstrap_weight_quantizers=True,
 ):
     """Calibrate the model using max.
 
@@ -263,6 +264,7 @@ def max_calibrate(
             forwards calibration data through the model.
         distributed_sync: Whether to sync input_quantizer amax across distributed processes.
         sync_expert_weight_amax: Whether to sync weight quantizer amax across MoE experts.
+        bootstrap_weight_quantizers: Whether to fill missing weight amax values from weights.
 
     See :class:`MaxCalibConfig <modelopt.torch.quantization.config.MaxCalibConfig>` for
     details on the remaining arguments.
@@ -274,7 +276,8 @@ def max_calibrate(
         if hasattr(module, "layer_sync_moe_local_experts_amax"):
             module.layer_sync_moe_local_experts_amax(sync_weight_amax=sync_expert_weight_amax)
 
-    _bootstrap_uncalibrated_weight_quantizers(model)
+    if bootstrap_weight_quantizers:
+        _bootstrap_uncalibrated_weight_quantizers(model)
 
     # Promote eligible static-block NVFP4 weight quantizers to NVFP4StaticQuantizer so
     # the static blockwise fake-quant path is used in forward and export picks up the
@@ -449,16 +452,15 @@ def _make_weight_mse_calibrator(
         backend_factory = (
             _FP8_SWEEP_CALIBRATOR_REGISTRY.get(backend) if backend is not None else None
         )
-        if backend_factory is not None:
+        if backend is not None and backend_factory is not None:
             return backend_factory(initial_amax, axis, quant_func)
-
-    if fp8_scale_sweep and _uses_modelopt_fp8_weight_scales(weight_quantizer):
-        return NVFP4MSECalibrator(
-            amax=initial_amax,
-            axis=axis,
-            global_amax=weight_quantizer.global_amax,
-            quant_func=quant_func,
-        )
+        elif _uses_modelopt_fp8_weight_scales(weight_quantizer):
+            return NVFP4MSECalibrator(
+                amax=initial_amax,
+                axis=axis,
+                global_amax=weight_quantizer.global_amax,
+                quant_func=quant_func,
+            )
 
     return MseCalibrator(
         amax=initial_amax,
@@ -1265,7 +1267,7 @@ def awq_lite(
 
     # Call max_calibrate to load the amax values collected during the caching mode forward pass
     # This will also perform distributed amax sync for input_quantizers
-    max_calibrate(model, lambda model: None)
+    max_calibrate(model, lambda model: None, bootstrap_weight_quantizers=False)
 
     def sync_act_scale_across_dp(module, data_parallel_group):
         """Sync activation scale across Data Parallel (DP)."""
@@ -1594,7 +1596,7 @@ def awq_clip(
     forward_loop(model)
     # Call max_calibrate to load the amax values collected during the caching mode forward pass
     # This will also perform distributed amax sync for input_quantizers
-    max_calibrate(model, lambda model: None)
+    max_calibrate(model, lambda model: None, bootstrap_weight_quantizers=False)
 
     def postprocess(module):
         update_best_params(module)
