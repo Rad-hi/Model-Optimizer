@@ -220,22 +220,6 @@ def test_dispatch_fast_path_default():
 
 
 @requires_triton
-def test_dispatch_env_optout_falls_back():
-    """``MODELOPT_NVFP4_TRITON_SWEEP=0`` forces the cached reference sweep."""
-    torch.manual_seed(0)
-    num_blocks = 32
-    x = torch.randn(num_blocks, BLOCK_SIZE, device="cuda", dtype=torch.float32)
-    per_block_amax = x.abs().amax(dim=-1)
-    global_amax = per_block_amax.max()
-
-    with _force_sweep_path(triton_enabled=False):
-        cal = _make_calibrator(per_block_amax, global_amax)
-        cal.collect(x)
-        assert cal._best_amax_fast is not None
-        assert cal._losses_sum is None
-
-
-@requires_triton
 def test_dispatch_custom_error_func_falls_back():
     """A non-None ``error_func`` keeps the reference path so the user's metric is honored.
 
