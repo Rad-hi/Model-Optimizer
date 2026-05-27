@@ -49,6 +49,7 @@ from .utils import (
     is_quantized_linear,
     is_quantized_row_parallel_linear,
     persistent_materialization,
+    promote_nvfp4_static_quantizers,
     quantizer_attr_names,
     reduce_amax,
 )
@@ -97,8 +98,12 @@ def _collect_grouped_linears(model: nn.Module) -> list[list[nn.Module]]:
     return groups
 
 
+def _collect_weight_stats(quantizer: nn.Module, weight: torch.Tensor) -> None:
+    quantizer(weight)
+
+
 @torch.no_grad()
-def _bootstrap_uncalibrated_static_weight_quantizers(model: nn.Module) -> int:
+def _bootstrap_uncalibrated_weight_quantizers(model: nn.Module) -> int:
     """Re-run weight calibration on the weight tensor for quantizers missing ``_amax``.
 
     Covers MoE experts that ``max_calibrate`` skipped (no routed tokens) so MSE
@@ -115,13 +120,15 @@ def _bootstrap_uncalibrated_static_weight_quantizers(model: nn.Module) -> int:
                 if (
                     not isinstance(q, TensorQuantizer)
                     or q._disabled
+                    or q._dynamic
                     or q._calibrator is None
-                    or not q.is_nvfp4_static
                 ):
                     continue
                 if q.amax is not None and not torch.all(q.amax == 0):
                     continue
-                _run_and_load_max_stats(q, lambda quantizer: quantizer(weight))
+                _run_and_load_max_stats(q, partial(_collect_weight_stats, weight=weight))
+                if hasattr(q._calibrator, "reset"):
+                    q._calibrator.reset()
                 n += 1
     if n > 0:
         warnings.warn(
@@ -156,20 +163,7 @@ def _sync_grouped_weight_global_amax(model: nn.Module) -> int:
 @torch.no_grad()
 def _promote_nvfp4_static_quantizers_with_global_amax_sync(model: nn.Module) -> None:
     """Promote static NVFP4 weight quantizers and sync grouped global amax."""
-    _bootstrap_uncalibrated_static_weight_quantizers(model)
-
-    for _name, module in list(model.named_modules()):
-        if not isinstance(module, TensorQuantizer) or not module.is_enabled:
-            continue
-        if not module.is_nvfp4_static:
-            continue
-        amax = module.amax
-        if amax is None:
-            continue
-
-        global_amax = reduce_amax(amax.clone().detach(), axis=None)
-        NVFP4StaticQuantizer.from_tensor_quantizer(module, global_amax=global_amax)
-
+    promote_nvfp4_static_quantizers(model)
     _sync_grouped_weight_global_amax(model)
 
 
@@ -279,6 +273,8 @@ def max_calibrate(
     for name, module in model.named_modules():
         if hasattr(module, "layer_sync_moe_local_experts_amax"):
             module.layer_sync_moe_local_experts_amax(sync_weight_amax=sync_expert_weight_amax)
+
+    _bootstrap_uncalibrated_weight_quantizers(model)
 
     # Promote eligible static-block NVFP4 weight quantizers to NVFP4StaticQuantizer so
     # the static blockwise fake-quant path is used in forward and export picks up the
@@ -527,7 +523,9 @@ def mse_calibrate(
                 if cal is None:
                     continue
                 weight_quantizer._calibrator = cal
-                _run_and_load_max_stats(weight_quantizer, lambda q: q(weight))
+                _run_and_load_max_stats(
+                    weight_quantizer, partial(_collect_weight_stats, weight=weight)
+                )
                 if hasattr(cal, "reset"):
                     cal.reset()
 

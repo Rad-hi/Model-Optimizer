@@ -940,3 +940,32 @@ def update_quant_cfg_with_kv_cache_quant(
         quant_cfg["algorithm"] = "max"
     print_rank_0(f"Updated quant_cfg with KV cache quantization: {quant_cfg}")
     return quant_cfg
+
+
+def promote_nvfp4_static_quantizers(model: nn.Module) -> int:
+    """Convert eligible TensorQuantizers to NVFP4StaticQuantizer in-place.
+
+    After max calibration sets per-block amax values, NVFP4 static quantizers
+    need to be promoted so they use the two-level scaling path (global amax +
+    per-block amax) instead of the generic E4M3 path.
+
+    Returns the number of quantizers converted.
+    """
+    from modelopt.torch.quantization.nn import NVFP4StaticQuantizer, TensorQuantizer
+
+    converted = 0
+    for _name, module in list(model.named_modules()):
+        if not isinstance(module, TensorQuantizer) or not module.is_enabled:
+            continue
+        if not module.is_nvfp4_static:
+            continue
+        amax = module.amax
+        if amax is None:
+            continue
+
+        already_promoted = isinstance(module, NVFP4StaticQuantizer)
+        global_amax = reduce_amax(amax.clone().detach(), axis=None)
+        NVFP4StaticQuantizer.from_tensor_quantizer(module, global_amax=global_amax)
+        if not already_promoted:
+            converted += 1
+    return converted

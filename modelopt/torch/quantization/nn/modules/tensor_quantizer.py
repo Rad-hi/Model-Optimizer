@@ -633,10 +633,10 @@ class TensorQuantizer(nn.Module):
                     + " Passing 'strict=False' to `load_calib_amax()` will ignore the error."
                 )
         if hasattr(self, "_amax"):
-            assert self._amax.shape == calib_amax.shape, (
-                "Changing shape when loading calibration amax is not allowed."
-            )
+            if self._amax.shape != calib_amax.shape:
+                raise ValueError("Changing shape when loading calibration amax is not allowed.")
         device = self._amax.device if hasattr(self, "_amax") else calib_amax.device
+        # Replace instead of copy_ so the stored amax keeps the calibrator result dtype.
         self._buffers["_amax"] = calib_amax.clone().detach().to(device=device)
 
     def load_calib_bias(self, *args, **kwargs):
