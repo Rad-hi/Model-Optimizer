@@ -698,6 +698,30 @@ class TestRegisterFP8SweepCalibrator:
 
         assert model.dead.weight_quantizer.amax is not None
 
+    def test_max_calibrate_bootstrap_skips_meta_weight_quantizer(self):
+        """Meta weights cannot provide real stats for bootstrap calibration."""
+
+        class _MetaLinear(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.layer = torch.nn.Linear(8, 8, bias=False, device="meta")
+
+            def forward(self, x):
+                return self.layer(x)
+
+        model = _MetaLinear()
+        config = {
+            "quant_cfg": [
+                {"quantizer_name": "*", "enable": False},
+                {"quantizer_name": "*weight_quantizer", "cfg": {"num_bits": 8, "axis": None}},
+            ],
+            "algorithm": "max",
+        }
+
+        mtq.quantize(model, config)
+
+        assert model.layer.weight_quantizer.amax.is_meta
+
 
 class TestStaticNVFP4Promotion:
     class _LinearLike(torch.nn.Module):

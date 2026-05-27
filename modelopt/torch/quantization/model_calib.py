@@ -124,7 +124,10 @@ def _bootstrap_uncalibrated_weight_quantizers(model: nn.Module) -> int:
                     or q._calibrator is None
                 ):
                     continue
-                if q.amax is not None and not torch.all(q.amax == 0):
+                if weight.is_meta:
+                    continue
+                amax = q.amax
+                if amax is not None and (amax.is_meta or not torch.all(amax == 0)):
                     continue
                 _run_and_load_max_stats(q, partial(_collect_weight_stats, weight=weight))
                 if hasattr(q._calibrator, "reset"):
