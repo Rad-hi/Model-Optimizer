@@ -632,12 +632,10 @@ class TensorQuantizer(nn.Module):
                     err_msg
                     + " Passing 'strict=False' to `load_calib_amax()` will ignore the error."
                 )
-        if hasattr(self, "_amax"):
-            if self._amax.shape != calib_amax.shape:
-                raise ValueError("Changing shape when loading calibration amax is not allowed.")
-        device = self._amax.device if hasattr(self, "_amax") else calib_amax.device
-        # Replace instead of copy_ so the stored amax keeps the calibrator result dtype.
-        self._buffers["_amax"] = calib_amax.clone().detach().to(device=device)
+        if not hasattr(self, "_amax"):
+            self.register_buffer("_amax", calib_amax.clone().detach())
+        else:
+            self._amax.data.copy_(calib_amax.clone().detach())
 
     def load_calib_bias(self, *args, **kwargs):
         """Load affine bias for quantization."""
@@ -1354,6 +1352,12 @@ class NVFP4StaticQuantizer(TensorQuantizer):
             self.register_buffer("_global_amax", value.clone().detach())
         else:
             self._global_amax.data.copy_(value.clone().detach().to(self._global_amax.device))
+
+    def load_calib_amax(self, *args, **kwargs):
+        """Load calibrated amax while keeping NVFP4 static scale amax in fp32."""
+        if getattr(self, "_amax", None) is not None and self._amax.dtype != torch.float32:
+            self._buffers["_amax"] = self._amax.to(dtype=torch.float32)
+        super().load_calib_amax(*args, **kwargs)
 
     def _fake_quantize(self, inputs):
         """Fake quantization using two-level scaling with _amax and _global_amax."""
