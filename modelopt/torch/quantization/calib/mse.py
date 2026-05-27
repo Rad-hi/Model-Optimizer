@@ -271,10 +271,7 @@ class NVFP4MSECalibrator(MseCalibrator):
     @torch.no_grad()
     def compute_amax(self, verbose: bool = False):
         """Return the cached per-block amax."""
-        best_amax_fast = getattr(self, "_best_amax_fast", None)
-        if best_amax_fast is None:
-            return None
-        return best_amax_fast
+        return self._best_amax_fast
 
     def reset(self):
         """Reset per-cycle state. Keep ``_initial_amax`` so the calibrator stays reusable.
