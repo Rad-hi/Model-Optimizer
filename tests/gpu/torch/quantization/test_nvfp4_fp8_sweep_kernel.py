@@ -28,9 +28,13 @@ from contextlib import contextmanager
 
 import pytest
 import torch
+from _test_utils.torch.quantization.models import SimpleLinear
 from conftest import requires_triton
 
+import modelopt.torch.opt as mto
+import modelopt.torch.quantization as mtq
 from modelopt.torch.quantization.calib import NVFP4MSECalibrator
+from modelopt.torch.quantization.extensions import get_cuda_ext_mx
 from modelopt.torch.quantization.nn import TensorQuantizer
 from modelopt.torch.quantization.tensor_quant import static_blockwise_fp4_fake_quant
 
@@ -68,6 +72,26 @@ def _make_calibrator(per_block_amax, global_amax):
         axis=0,
         global_amax=global_amax,
         quant_func=_reference_quant_func(global_amax),
+    )
+
+
+def _nvfp4_static_amax_dtypes(model):
+    amax_dtypes = {}
+    for name, module in model.named_modules():
+        if (
+            isinstance(module, TensorQuantizer)
+            and module.is_nvfp4_static
+            and module.amax is not None
+        ):
+            amax_dtypes[name] = module.amax.dtype
+    return amax_dtypes
+
+
+def _assert_nvfp4_static_amaxes_fp32(amax_dtypes, model_dtype, label):
+    assert amax_dtypes, f"{label}: expected NVFP4 static amaxes for model dtype {model_dtype}"
+    assert all(amax_dtype == torch.float32 for amax_dtype in amax_dtypes.values()), (
+        f"{label}: expected all NVFP4 static amaxes to be fp32 for model dtype {model_dtype}, "
+        f"got {amax_dtypes}"
     )
 
 
@@ -270,14 +294,11 @@ def test_dispatch_cpu_path_excluded():
 
 
 @requires_triton
-def test_mse_calibrate_end_to_end(monkeypatch):
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
+def test_mse_calibrate_end_to_end(monkeypatch, tmp_path, dtype):
     """End-to-end: the ``mse``/``fp8_scale_sweep=True`` path produces the same quantized
-    weights with the fast path on (default) and off (``MODELOPT_NVFP4_TRITON_SWEEP=0``)."""
-    from _test_utils.torch.quantization.models import SimpleLinear
-
-    import modelopt.torch.quantization as mtq
-    from modelopt.torch.quantization.extensions import get_cuda_ext_mx
-
+    weights with the fast path on (default) and off (``MODELOPT_NVFP4_TRITON_SWEEP=0``),
+    and stores/restores NVFP4 static amax in fp32 for fp32 and bf16 model forwards."""
     if get_cuda_ext_mx() is None:
         pytest.skip("cuda_ext_mx is not available")
 
@@ -297,46 +318,57 @@ def test_mse_calibrate_end_to_end(monkeypatch):
         "algorithm": {"method": "mse", "fp8_scale_sweep": True},
     }
 
-    def _run_calibrated(env_value):
+    def _run_calibrated(env_value, label):
         torch.manual_seed(0)
-        model = SimpleLinear().cuda()
+        model = SimpleLinear(dtype=dtype).cuda()
         # Snapshot the pre-calibration weights so both runs start from identical state.
         weight_snapshots = {n: p.detach().clone() for n, p in model.named_parameters()}
         if env_value is None:
             monkeypatch.delenv("MODELOPT_NVFP4_TRITON_SWEEP", raising=False)
         else:
             monkeypatch.setenv("MODELOPT_NVFP4_TRITON_SWEEP", env_value)
-        calib_data = [model.get_input().cuda() for _ in range(2)]
+        calib_data = [model.get_input().cuda().to(dtype=dtype) for _ in range(2)]
 
         def forward_loop(m):
             for batch in calib_data:
                 m(batch)
 
         mtq.quantize(model, cfg, forward_loop=forward_loop)
-        amax_dtypes = {}
-        for name, module in model.named_modules():
-            if (
-                isinstance(module, TensorQuantizer)
-                and module.is_nvfp4_static
-                and module.amax is not None
-            ):
-                amax_dtypes[name] = module.amax.dtype
-        assert amax_dtypes
+        amax_dtypes = _nvfp4_static_amax_dtypes(model)
+        _assert_nvfp4_static_amaxes_fp32(amax_dtypes, dtype, label)
+
+        ckpt_path = tmp_path / f"mse_calibrate_{label}_{str(dtype).rpartition('.')[-1]}.pt"
+        mto.save(model, ckpt_path)
+        restored_model = mto.restore(SimpleLinear(dtype=dtype).cuda(), ckpt_path)
+        restored_amax_dtypes = _nvfp4_static_amax_dtypes(restored_model)
+        _assert_nvfp4_static_amaxes_fp32(restored_amax_dtypes, dtype, f"{label} restored")
+
         # Run a deterministic input through and snapshot the output.
         torch.manual_seed(1)
-        x = torch.randn(4, 16, device="cuda")
+        x = torch.randn(4, 16, device="cuda", dtype=dtype)
         with torch.no_grad():
             y = model(x).detach().clone()
-        return y, weight_snapshots, amax_dtypes
+            y_restored = restored_model(x).detach().clone()
+        assert y_restored.dtype == dtype
+        assert torch.equal(y, y_restored)
+        return y, weight_snapshots, amax_dtypes, restored_amax_dtypes
 
-    y_default, w0, dtypes_default = _run_calibrated(env_value=None)
-    y_optout, w1, dtypes_optout = _run_calibrated(env_value="0")
+    y_default, w0, dtypes_default, restored_dtypes_default = _run_calibrated(
+        env_value=None, label="fast"
+    )
+    y_optout, w1, dtypes_optout, restored_dtypes_optout = _run_calibrated(
+        env_value="0", label="reference"
+    )
     # Both runs must start from the same weights (sanity: SimpleLinear is deterministic
     # under the same seed) before we compare post-calibration outputs.
     for name in w0:
         assert torch.equal(w0[name], w1[name]), name
-    assert all(dtype == torch.float32 for dtype in dtypes_default.values())
-    assert all(dtype == torch.float32 for dtype in dtypes_optout.values())
+    _assert_nvfp4_static_amaxes_fp32(dtypes_default, dtype, "fast")
+    _assert_nvfp4_static_amaxes_fp32(dtypes_optout, dtype, "reference")
+    _assert_nvfp4_static_amaxes_fp32(restored_dtypes_default, dtype, "fast restored")
+    _assert_nvfp4_static_amaxes_fp32(restored_dtypes_optout, dtype, "reference restored")
+    assert y_default.dtype == dtype
+    assert y_optout.dtype == dtype
     assert torch.equal(y_default, y_optout)
 
 
