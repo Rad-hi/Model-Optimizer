@@ -33,7 +33,6 @@ from modelopt.torch.quantization.utils import (
 )
 from modelopt.torch.quantization.utils.layerwise_calib import _layer_dir
 
-
 NVFP4_WEIGHT_MSE_FP8_SWEEP_CFG = {
     "quant_cfg": [
         {
@@ -95,9 +94,7 @@ def test_transformers_mse_calibrate_fp32_amax_save_restore(tmp_path, dtype):
     ckpt_path = tmp_path / f"transformers_mse_{str(dtype).rpartition('.')[-1]}"
     model.save_pretrained(ckpt_path)
     assert os.path.exists(ckpt_path / "modelopt_state.pth")
-    restored_model = AutoModelForCausalLM.from_pretrained(
-        ckpt_path, torch_dtype=dtype
-    ).cuda()
+    restored_model = AutoModelForCausalLM.from_pretrained(ckpt_path, torch_dtype=dtype).cuda()
     restored_amax_dtypes = _nvfp4_static_amax_dtypes(restored_model)
     _assert_nvfp4_static_amaxes_fp32(restored_amax_dtypes, dtype, "restored")
 
