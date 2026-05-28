@@ -63,6 +63,7 @@ def convert_to_mixed_precision(
     max_depth_of_reduction: int | None = None,
     opset: int | None = None,
     use_standalone_type_inference: bool = False,
+    max_ir_version: int = LATEST_IR_VERSION_SUPPORTED_BY_ORT
 ) -> onnx.ModelProto:
     """Convert model to mixed precision.
 
@@ -90,6 +91,7 @@ def convert_to_mixed_precision(
         use_standalone_type_inference: If True, use standalone type inference implementation instead of ONNX's
                                   infer_shapes. This is a workaround (WAR) when only type inference is
                                   needed without shape inference. Default: False.
+        max_ir_version: Enforce the maximum IR version to be used. [default: 10]
 
     Returns:
         onnx.ModelProto: The converted mixed precision model.
@@ -131,7 +133,7 @@ def convert_to_mixed_precision(
         min_opset,
         trt_plugins=trt_plugins,
         trt_plugins_precision=trt_plugins_precision,
-        max_ir_version=LATEST_IR_VERSION_SUPPORTED_BY_ORT,
+        max_ir_version=max_ir_version,
     )
     graph_sanitizer.sanitize()
     model = graph_sanitizer.model
@@ -170,6 +172,7 @@ def convert_to_mixed_precision(
         init_conversion_max_bytes=init_conversion_max_bytes,
         custom_ops=graph_sanitizer.custom_ops,
         use_standalone_type_inference=use_standalone_type_inference,
+        max_ir_version=max_ir_version,
     )
 
     # Obtain reference data
