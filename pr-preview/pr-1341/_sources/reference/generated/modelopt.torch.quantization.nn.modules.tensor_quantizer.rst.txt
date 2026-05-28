@@ -31,6 +31,7 @@ tensor\_quantizer
    .. autosummary::
       :nosignatures:
    
+      HardDisabledTensorQuantizer
       NVFP4StaticQuantizer
       SequentialQuantizer
       TensorQuantizer

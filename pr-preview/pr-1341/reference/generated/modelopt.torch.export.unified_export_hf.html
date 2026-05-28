@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>unified_export_hf &mdash; Model Optimizer 0.0.1.dev1+gadf1df550</title>
+  <title>unified_export_hf &mdash; Model Optimizer 0.0.1.dev1+g021948007</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -208,13 +208,9 @@ model data type if None.</p></li>
 to export. If None, all quantized components are exported.</p></li>
 <li><p><strong>extra_state_dict</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>Tensor</em><em>] </em><em>| </em><em>None</em>) – Extra state dictionary to add to the exported model.</p></li>
 <li><p><strong>max_shard_size</strong> (<em>int</em><em> | </em><em>str</em>) – Maximum size of each safetensors shard file. Defaults to “10GB”.</p></li>
-<li><p><strong>**kwargs</strong> – Internal-only keyword arguments. Supported key: merged_base_safetensor_path
-(str, optional). When provided, merges the exported diffusion transformer
-weights with non-transformer components (VAE, vocoder, text encoders, etc.)
-from this base safetensors file to produce a single-file checkpoint
-compatible with ComfyUI. Value should be the path to a full base model
-<code class="docutils literal notranslate"><span class="pre">.safetensors</span></code> file (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;path/to/ltx-2-19b-dev.safetensors&quot;</span></code>).
-Only used for diffusion model exports.</p></li>
+<li><p><strong>**kwargs</strong> – Runtime-specific post-processing options forwarded to
+<code class="xref py py-func docutils literal notranslate"><span class="pre">_postprocess_safetensors()</span></code> for diffusion model exports.
+See its docstring for supported keys.</p></li>
 </ul>
 </dd>
 </dl>

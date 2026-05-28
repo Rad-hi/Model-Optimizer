@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>tensor_quantizer &mdash; Model Optimizer 0.0.1.dev1+gadf1df550</title>
+  <title>tensor_quantizer &mdash; Model Optimizer 0.0.1.dev1+g021948007</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -179,16 +179,19 @@
 <p class="rubric">Classes</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.NVFP4StaticQuantizer" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.NVFP4StaticQuantizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NVFP4StaticQuantizer</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HardDisabledTensorQuantizer</span></code></a></p></td>
+<td><p>TensorQuantizer slot that is structurally never enabled.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.NVFP4StaticQuantizer" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.NVFP4StaticQuantizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NVFP4StaticQuantizer</span></code></a></p></td>
 <td><p>TensorQuantizer for NVFP4 static block quantization with two-level scaling.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.SequentialQuantizer" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.SequentialQuantizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SequentialQuantizer</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.SequentialQuantizer" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.SequentialQuantizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SequentialQuantizer</span></code></a></p></td>
 <td><p>A sequential container for  <a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer"><code class="xref py py-class docutils literal notranslate"><span class="pre">TensorQuantizer</span></code></a> modules.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TensorQuantizer</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TensorQuantizer</span></code></a></p></td>
 <td><p>Tensor quantizer module.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizerCache" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizerCache"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TensorQuantizerCache</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizerCache" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizerCache"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TensorQuantizerCache</span></code></a></p></td>
 <td><p>A protocol for a cache interface for TensorQuantizer.</p></td>
 </tr>
 </tbody>
@@ -207,6 +210,49 @@
 </tr>
 </tbody>
 </table>
+<dl class="py class">
+<dt class="sig sig-object py" id="modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">HardDisabledTensorQuantizer</span></span><a class="headerlink" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer" title="Link to this definition"></a></dt>
+<dd><p>Bases: <a class="reference internal" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer" title="modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer"><code class="xref py py-class docutils literal notranslate"><span class="pre">TensorQuantizer</span></code></a></p>
+<p>TensorQuantizer slot that is structurally never enabled.</p>
+<p>Used where a quantizer attribute must exist for introspection / wildcard-config absorption
+but the surrounding <code class="docutils literal notranslate"><span class="pre">QuantModule</span></code> will never actually invoke it — e.g. <code class="docutils literal notranslate"><span class="pre">nn.Embedding</span></code>,
+whose input is integer indices and cannot be fake-quantized.</p>
+<p>Wildcard configs (e.g. the default <code class="docutils literal notranslate"><span class="pre">QuantizeConfig</span></code> <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> rule or
+<code class="docutils literal notranslate"><span class="pre">NVFP4_DEFAULT_CFG</span></code>’s <code class="docutils literal notranslate"><span class="pre">*input_quantizer</span></code>) are accepted silently, then the quantizer
+is force-disabled — wildcards mean “enable this kind of quantizer in general,” not
+“enable this specific structurally-disabled slot.” Direct, explicit attempts (calling
+<code class="docutils literal notranslate"><span class="pre">enable</span></code> / <code class="docutils literal notranslate"><span class="pre">enable_quant</span></code> / <code class="docutils literal notranslate"><span class="pre">enable_calib</span></code>) raise loudly so a misconfigured recipe
+doesn’t silently mislead the user.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.enable">
+<span class="sig-name descname"><span class="pre">enable</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.enable" title="Link to this definition"></a></dt>
+<dd><p>Disallowed for hard-disabled quantizers.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.enable_calib">
+<span class="sig-name descname"><span class="pre">enable_calib</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.enable_calib" title="Link to this definition"></a></dt>
+<dd><p>Disallowed for hard-disabled quantizers.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.enable_quant">
+<span class="sig-name descname"><span class="pre">enable_quant</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.enable_quant" title="Link to this definition"></a></dt>
+<dd><p>Disallowed for hard-disabled quantizers.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.set_from_attribute_config">
+<span class="sig-name descname"><span class="pre">set_from_attribute_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">attribute_cfg</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.set_from_attribute_config" title="Link to this definition"></a></dt>
+<dd><p>Apply the config like any quantizer, then force-disable.</p>
+<p>This absorbs wildcard configs from stock recipes without raising. Other attributes
+(<code class="docutils literal notranslate"><span class="pre">num_bits</span></code>, <code class="docutils literal notranslate"><span class="pre">axis</span></code>, etc.) take on the config values for introspection, but
+<code class="docutils literal notranslate"><span class="pre">_disabled</span></code> is forced back to <code class="docutils literal notranslate"><span class="pre">True</span></code> so forward is always a no-op.</p>
+</dd></dl>
+
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="modelopt.torch.quantization.nn.modules.tensor_quantizer.NVFP4StaticQuantizer">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">NVFP4StaticQuantizer</span></span><a class="headerlink" href="#modelopt.torch.quantization.nn.modules.tensor_quantizer.NVFP4StaticQuantizer" title="Link to this definition"></a></dt>

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Index &mdash; Model Optimizer 0.0.1.dev1+gadf1df550</title>
+  <title>Index &mdash; Model Optimizer 0.0.1.dev1+g021948007</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
@@ -345,6 +345,8 @@
         <li><a href="reference/generated/modelopt.torch.puzzletron.sewing_kit.core.html#modelopt.torch.puzzletron.sewing_kit.core.Needle.__init__">(Needle method)</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.NemotronHExpertRemovalLayerDescriptor.__init__">(NemotronHExpertRemovalLayerDescriptor method)</a>
+</li>
+        <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.__init__">(NemotronHV2ExpertRemovalLayerDescriptor method)</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2FFNIntermediateLayerDescriptor.__init__">(NemotronHV2FFNIntermediateLayerDescriptor method)</a>
 </li>
@@ -948,6 +950,8 @@
       <li><a href="reference/generated/modelopt.torch.export.layer_utils.html#modelopt.torch.export.layer_utils.build_fused_linear_config">build_fused_linear_config() (in module modelopt.torch.export.layer_utils)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.export.layer_utils.html#modelopt.torch.export.layer_utils.build_layernorm_config">build_layernorm_config() (in module modelopt.torch.export.layer_utils)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.export.diffusers_utils.html#modelopt.torch.export.diffusers_utils.build_layerwise_quant_metadata">build_layerwise_quant_metadata() (in module modelopt.torch.export.diffusers_utils)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.export.layer_utils.html#modelopt.torch.export.layer_utils.build_linear_config">build_linear_config() (in module modelopt.torch.export.layer_utils)</a>
 </li>
@@ -1639,7 +1643,9 @@
 </li>
       <li><a href="reference/generated/modelopt.torch.export.model_config.html#modelopt.torch.export.model_config.DecoderLayerConfig.dense_attention_every_n_layers">dense_attention_every_n_layers (DecoderLayerConfig attribute)</a>
 </li>
-      <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.config.html#modelopt.torch.sparsity.attention_sparsity.config.SparseAttentionAttributeConfig.dense_window_size">dense_window_size (SparseAttentionAttributeConfig attribute)</a>
+      <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.config.html#modelopt.torch.sparsity.attention_sparsity.config.SparseAttentionAttributeConfig.dense_recent_tokens">dense_recent_tokens (SparseAttentionAttributeConfig attribute)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.config.html#modelopt.torch.sparsity.attention_sparsity.config.SparseAttentionAttributeConfig.dense_sink_tokens">dense_sink_tokens (SparseAttentionAttributeConfig attribute)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.opt.searcher.html#modelopt.torch.opt.searcher.BaseSearcher.deployment">deployment (BaseSearcher attribute)</a>
 </li>
@@ -1669,10 +1675,10 @@
         <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer.dequantize">(TensorQuantizer method)</a>
 </li>
       </ul></li>
-      <li><a href="reference/generated/modelopt.torch.quantization.qtensor.mxfp4_tensor.html#modelopt.torch.quantization.qtensor.mxfp4_tensor.MXFP4QTensor.dequantize_packed">dequantize_packed() (MXFP4QTensor class method)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference/generated/modelopt.torch.quantization.qtensor.mxfp4_tensor.html#modelopt.torch.quantization.qtensor.mxfp4_tensor.MXFP4QTensor.dequantize_packed">dequantize_packed() (MXFP4QTensor class method)</a>
+</li>
       <li><a href="reference/generated/modelopt.torch.utils.memory_monitor.html#modelopt.torch.utils.memory_monitor.GPUMemoryMonitor.device_count">device_count (GPUMemoryMonitor attribute)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.speculative.config.html#modelopt.torch.speculative.config.DFlashConfig.dflash_architecture_config">dflash_architecture_config (DFlashConfig attribute)</a>
@@ -1911,24 +1917,34 @@
         <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.config.html#modelopt.torch.sparsity.attention_sparsity.config.VSAAttributeConfig.enable">(VSAAttributeConfig attribute)</a>
 </li>
       </ul></li>
-      <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.sparse_attention.html#modelopt.torch.sparsity.attention_sparsity.sparse_attention.SparseAttentionModule.enable">enable() (SparseAttentionModule method)</a>
+      <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.enable">enable() (HardDisabledTensorQuantizer method)</a>
 
       <ul>
+        <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.sparse_attention.html#modelopt.torch.sparsity.attention_sparsity.sparse_attention.SparseAttentionModule.enable">(SparseAttentionModule method)</a>
+</li>
         <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer.enable">(TensorQuantizer method)</a>
 </li>
       </ul></li>
       <li><a href="reference/generated/modelopt.torch.peft.convert.html#modelopt.torch.peft.convert.enable_adapters">enable_adapters() (in module modelopt.torch.peft.convert)</a>
 </li>
-      <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer.enable_calib">enable_calib() (TensorQuantizer method)</a>
+      <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.enable_calib">enable_calib() (HardDisabledTensorQuantizer method)</a>
+
+      <ul>
+        <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer.enable_calib">(TensorQuantizer method)</a>
 </li>
+      </ul></li>
       <li><a href="reference/generated/modelopt.torch.speculative.utils.html#modelopt.torch.speculative.utils.enable_cp_ttt_patch">enable_cp_ttt_patch() (in module modelopt.torch.speculative.utils)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.opt.plugins.huggingface.html#modelopt.torch.opt.plugins.huggingface.enable_huggingface_checkpointing">enable_huggingface_checkpointing() (in module modelopt.torch.opt.plugins.huggingface)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.nas.utils.html#modelopt.torch.nas.utils.enable_modelopt_patches">enable_modelopt_patches (class in modelopt.torch.nas.utils)</a>
 </li>
-      <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer.enable_quant">enable_quant() (TensorQuantizer method)</a>
+      <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.enable_quant">enable_quant() (HardDisabledTensorQuantizer method)</a>
+
+      <ul>
+        <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer.enable_quant">(TensorQuantizer method)</a>
 </li>
+      </ul></li>
       <li><a href="reference/generated/modelopt.torch.quantization.model_quant.html#modelopt.torch.quantization.model_quant.enable_quantizer">enable_quantizer() (in module modelopt.torch.quantization.model_quant)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.conversion.html#modelopt.torch.sparsity.attention_sparsity.conversion.enable_sparse_attention">enable_sparse_attention() (in module modelopt.torch.sparsity.attention_sparsity.conversion)</a>
@@ -1992,6 +2008,8 @@
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.NemotronHExpertRemovalLayerDescriptor.expert_prefix_name">(NemotronHExpertRemovalLayerDescriptor attribute)</a>
 </li>
+        <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.expert_prefix_name">(NemotronHV2ExpertRemovalLayerDescriptor attribute)</a>
+</li>
       </ul></li>
       <li><a href="reference/generated/modelopt.torch.puzzletron.pruning.expert_removal_pruning_mixin.html#modelopt.torch.puzzletron.pruning.expert_removal_pruning_mixin.ExpertRemovalLayerDescriptor.expert_weights">expert_weights (ExpertRemovalLayerDescriptor attribute)</a>
 
@@ -1999,6 +2017,8 @@
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.gpt_oss.gpt_oss_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.gpt_oss.gpt_oss_model_descriptor.GptOssExpertRemovalLayerDescriptor.expert_weights">(GptOssExpertRemovalLayerDescriptor attribute)</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.NemotronHExpertRemovalLayerDescriptor.expert_weights">(NemotronHExpertRemovalLayerDescriptor attribute)</a>
+</li>
+        <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.expert_weights">(NemotronHV2ExpertRemovalLayerDescriptor attribute)</a>
 </li>
       </ul></li>
       <li><a href="reference/generated/modelopt.torch.export.model_config.html#modelopt.torch.export.model_config.ExpertConfig">ExpertConfig (class in modelopt.torch.export.model_config)</a>
@@ -2070,6 +2090,8 @@
       <li><a href="reference/generated/modelopt.torch.sparsity.weight_sparsity.mode.html#modelopt.torch.sparsity.weight_sparsity.mode.export_sparse">export_sparse() (in module modelopt.torch.sparsity.weight_sparsity.mode)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.conversion.html#modelopt.torch.sparsity.attention_sparsity.conversion.export_sparse_attention_config">export_sparse_attention_config() (in module modelopt.torch.sparsity.attention_sparsity.conversion)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.config.html#modelopt.torch.sparsity.attention_sparsity.config.SparseAttentionAttributeConfig.export_sparse_softmax">export_sparse_softmax (SparseAttentionAttributeConfig attribute)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.export.unified_export_hf.html#modelopt.torch.export.unified_export_hf.export_speculative_decoding">export_speculative_decoding() (in module modelopt.torch.export.unified_export_hf)</a>
 </li>
@@ -2676,6 +2698,8 @@
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.NemotronHExpertRemovalLayerDescriptor.get_modules_names_to_hook">(NemotronHExpertRemovalLayerDescriptor method)</a>
 </li>
+        <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.get_modules_names_to_hook">(NemotronHV2ExpertRemovalLayerDescriptor method)</a>
+</li>
       </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
@@ -2932,6 +2956,8 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/generated/modelopt.torch.puzzletron.utils.parsing.html#modelopt.torch.puzzletron.utils.parsing.handle_arg_string">handle_arg_string() (in module modelopt.torch.puzzletron.utils.parsing)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer">HardDisabledTensorQuantizer (class in modelopt.torch.quantization.nn.modules.tensor_quantizer)</a>
 </li>
       <li><a href="reference/generated/modelopt.onnx.utils.html#modelopt.onnx.utils.has_attribute">has_attribute() (in module modelopt.onnx.utils)</a>
 </li>
@@ -5740,8 +5766,6 @@
         <li><a href="reference/generated/modelopt.torch.quantization.calib.html#module-modelopt.torch.quantization.calib">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     modelopt.torch.quantization.calib.bias
 
@@ -5749,6 +5773,8 @@
         <li><a href="reference/generated/modelopt.torch.quantization.calib.bias.html#module-modelopt.torch.quantization.calib.bias">module</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     modelopt.torch.quantization.calib.calibrator
 
@@ -5866,6 +5892,13 @@
 
       <ul>
         <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_conv.html#module-modelopt.torch.quantization.nn.modules.quant_conv">module</a>
+</li>
+      </ul></li>
+      <li>
+    modelopt.torch.quantization.nn.modules.quant_embedding
+
+      <ul>
+        <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_embedding.html#module-modelopt.torch.quantization.nn.modules.quant_embedding">module</a>
 </li>
       </ul></li>
       <li>
@@ -7003,6 +7036,8 @@
 </li>
         <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_conv.html#module-modelopt.torch.quantization.nn.modules.quant_conv">modelopt.torch.quantization.nn.modules.quant_conv</a>
 </li>
+        <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_embedding.html#module-modelopt.torch.quantization.nn.modules.quant_embedding">modelopt.torch.quantization.nn.modules.quant_embedding</a>
+</li>
         <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_instancenorm.html#module-modelopt.torch.quantization.nn.modules.quant_instancenorm">modelopt.torch.quantization.nn.modules.quant_instancenorm</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_layernorm.html#module-modelopt.torch.quantization.nn.modules.quant_layernorm">modelopt.torch.quantization.nn.modules.quant_layernorm</a>
@@ -7207,6 +7242,8 @@
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.NemotronHExpertRemovalLayerDescriptor.moe_prefix_name">(NemotronHExpertRemovalLayerDescriptor attribute)</a>
 </li>
+        <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.moe_prefix_name">(NemotronHV2ExpertRemovalLayerDescriptor attribute)</a>
+</li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.qwen3_vl.qwen3_vl_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.qwen3_vl.qwen3_vl_model_descriptor.Qwen3VLExpertRemovalLayerDescriptor.moe_prefix_name">(Qwen3VLExpertRemovalLayerDescriptor attribute)</a>
 </li>
       </ul></li>
@@ -7336,6 +7373,8 @@
 </li>
       <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_converter.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_converter.NemotronHV2Converter">NemotronHV2Converter (class in modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_converter)</a>
 </li>
+      <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor">NemotronHV2ExpertRemovalLayerDescriptor (class in modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor)</a>
+</li>
       <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2FFNIntermediateLayerDescriptor">NemotronHV2FFNIntermediateLayerDescriptor (class in modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ModelDescriptor">NemotronHV2ModelDescriptor (class in modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor)</a>
@@ -7410,14 +7449,14 @@
         <li><a href="reference/generated/modelopt.torch.prune.fastnas.html#modelopt.torch.prune.fastnas.FastNASConfig.nn_convtranspose1d">(FastNASConfig attribute)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/generated/modelopt.torch.nas.autonas.html#modelopt.torch.nas.autonas.AutoNASConfig.nn_convtranspose2d">nn_convtranspose2d (AutoNASConfig attribute)</a>
 
       <ul>
         <li><a href="reference/generated/modelopt.torch.prune.fastnas.html#modelopt.torch.prune.fastnas.FastNASConfig.nn_convtranspose2d">(FastNASConfig attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/generated/modelopt.torch.nas.autonas.html#modelopt.torch.nas.autonas.AutoNASConfig.nn_convtranspose3d">nn_convtranspose3d (AutoNASConfig attribute)</a>
 
       <ul>
@@ -7560,8 +7599,6 @@
 </li>
       <li><a href="reference/generated/modelopt.onnx.quantization.autotune.html#modelopt.onnx.quantization.autotune.PatternSchemes.num_schemes">num_schemes (PatternSchemes property)</a>
 </li>
-      <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.config.html#modelopt.torch.sparsity.attention_sparsity.config.SparseAttentionAttributeConfig.num_sink_tokens">num_sink_tokens (SparseAttentionAttributeConfig attribute)</a>
-</li>
       <li><a href="reference/generated/modelopt.torch.utils.tensor.html#modelopt.torch.utils.tensor.numpy_to_torch">numpy_to_torch() (in module modelopt.torch.utils.tensor)</a>
 </li>
       <li><a href="reference/generated/modelopt.onnx.autocast.precisionconverter.html#modelopt.onnx.autocast.precisionconverter.PrecisionTypes.numpy_type">numpy_type (PrecisionTypes attribute)</a>
@@ -7679,6 +7716,8 @@
       <li><a href="reference/generated/modelopt.onnx.quantization.quant_utils.html#modelopt.onnx.quantization.quant_utils.pack_weights_to_int4">pack_weights_to_int4() (in module modelopt.onnx.quantization.quant_utils)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.export.postprocess.html#modelopt.torch.export.postprocess.pad_embedding_lm_head">pad_embedding_lm_head() (in module modelopt.torch.export.postprocess)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.export.diffusers_utils.html#modelopt.torch.export.diffusers_utils.pad_nvfp4_weights">pad_nvfp4_weights() (in module modelopt.torch.export.diffusers_utils)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.export.model_config.html#modelopt.torch.export.model_config.ModelConfig.pad_token_id">pad_token_id (ModelConfig attribute)</a>
 </li>
@@ -8009,6 +8048,8 @@
       <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_conv.html#modelopt.torch.quantization.nn.modules.quant_conv.QuantConvTranspose2d">QuantConvTranspose2d (class in modelopt.torch.quantization.nn.modules.quant_conv)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_conv.html#modelopt.torch.quantization.nn.modules.quant_conv.QuantConvTranspose3d">QuantConvTranspose3d (class in modelopt.torch.quantization.nn.modules.quant_conv)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_embedding.html#modelopt.torch.quantization.nn.modules.quant_embedding.QuantEmbedding">QuantEmbedding (in module modelopt.torch.quantization.nn.modules.quant_embedding)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_module.html#modelopt.torch.quantization.nn.modules.quant_module.QuantInputBase">QuantInputBase (class in modelopt.torch.quantization.nn.modules.quant_module)</a>
 </li>
@@ -8555,6 +8596,8 @@
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.NemotronHExpertRemovalLayerDescriptor.router_biases">(NemotronHExpertRemovalLayerDescriptor attribute)</a>
 </li>
+        <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.router_biases">(NemotronHV2ExpertRemovalLayerDescriptor attribute)</a>
+</li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.qwen3_vl.qwen3_vl_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.qwen3_vl.qwen3_vl_model_descriptor.Qwen3VLExpertRemovalLayerDescriptor.router_biases">(Qwen3VLExpertRemovalLayerDescriptor attribute)</a>
 </li>
       </ul></li>
@@ -8564,6 +8607,8 @@
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.gpt_oss.gpt_oss_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.gpt_oss.gpt_oss_model_descriptor.GptOssExpertRemovalLayerDescriptor.router_weights">(GptOssExpertRemovalLayerDescriptor attribute)</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.NemotronHExpertRemovalLayerDescriptor.router_weights">(NemotronHExpertRemovalLayerDescriptor attribute)</a>
+</li>
+        <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.router_weights">(NemotronHV2ExpertRemovalLayerDescriptor attribute)</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.qwen3_vl.qwen3_vl_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.qwen3_vl.qwen3_vl_model_descriptor.Qwen3VLExpertRemovalLayerDescriptor.router_weights">(Qwen3VLExpertRemovalLayerDescriptor attribute)</a>
 </li>
@@ -8776,9 +8821,11 @@
       </ul></li>
       <li><a href="reference/generated/modelopt.torch.export.layer_utils.html#modelopt.torch.export.layer_utils.set_expert_quantizer_amax">set_expert_quantizer_amax() (in module modelopt.torch.export.layer_utils)</a>
 </li>
-      <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.SequentialQuantizer.set_from_attribute_config">set_from_attribute_config() (SequentialQuantizer method)</a>
+      <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.HardDisabledTensorQuantizer.set_from_attribute_config">set_from_attribute_config() (HardDisabledTensorQuantizer method)</a>
 
       <ul>
+        <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.SequentialQuantizer.set_from_attribute_config">(SequentialQuantizer method)</a>
+</li>
         <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.sparse_attention.html#modelopt.torch.sparsity.attention_sparsity.sparse_attention.SparseAttentionModule.set_from_attribute_config">(SparseAttentionModule method)</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.tensor_quantizer.html#modelopt.torch.quantization.nn.modules.tensor_quantizer.TensorQuantizer.set_from_attribute_config">(TensorQuantizer method)</a>
@@ -8861,8 +8908,6 @@
       <li><a href="reference/generated/modelopt.torch.puzzletron.utils.misc.html#modelopt.torch.puzzletron.utils.misc.sizeof_dtype">sizeof_dtype() (in module modelopt.torch.puzzletron.utils.misc)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.puzzletron.tools.checkpoint_utils.html#modelopt.torch.puzzletron.tools.checkpoint_utils.skip_init">skip_init() (in module modelopt.torch.puzzletron.tools.checkpoint_utils)</a>
-</li>
-      <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.config.html#modelopt.torch.sparsity.attention_sparsity.config.SparseAttentionAttributeConfig.skip_softmax_raw_threshold">skip_softmax_raw_threshold (SparseAttentionAttributeConfig attribute)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.config.html#modelopt.torch.sparsity.attention_sparsity.config.SparseAttentionAttributeConfig.skip_softmax_threshold">skip_softmax_threshold (SparseAttentionAttributeConfig attribute)</a>
 </li>
@@ -9028,6 +9073,8 @@
 </li>
       <li><a href="reference/generated/modelopt.torch.quantization.nn.modules.quant_linear.html#modelopt.torch.quantization.nn.modules.quant_linear.SVDQuantLinear">SVDQuantLinear (class in modelopt.torch.quantization.nn.modules.quant_linear)</a>
 </li>
+      <li><a href="reference/generated/modelopt.torch.export.diffusers_utils.html#modelopt.torch.export.diffusers_utils.swizzle_nvfp4_scales">swizzle_nvfp4_scales() (in module modelopt.torch.export.diffusers_utils)</a>
+</li>
       <li><a href="reference/generated/modelopt.torch.trace.symbols.html#modelopt.torch.trace.symbols.Symbol">Symbol (class in modelopt.torch.trace.symbols)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.trace.symbols.html#modelopt.torch.trace.symbols.Symbol.CLType">Symbol.CLType (class in modelopt.torch.trace.symbols)</a>
@@ -9068,6 +9115,8 @@
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.gpt_oss.gpt_oss_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.gpt_oss.gpt_oss_model_descriptor.GptOssExpertRemovalLayerDescriptor.target_name">(GptOssExpertRemovalLayerDescriptor attribute)</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h.nemotron_h_model_descriptor.NemotronHExpertRemovalLayerDescriptor.target_name">(NemotronHExpertRemovalLayerDescriptor attribute)</a>
+</li>
+        <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.target_name">(NemotronHV2ExpertRemovalLayerDescriptor attribute)</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.models.qwen3_vl.qwen3_vl_model_descriptor.html#modelopt.torch.puzzletron.anymodel.models.qwen3_vl.qwen3_vl_model_descriptor.Qwen3VLExpertRemovalLayerDescriptor.target_name">(Qwen3VLExpertRemovalLayerDescriptor attribute)</a>
 </li>

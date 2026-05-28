@@ -25,6 +25,10 @@ modules
 
 
 
+   modelopt.torch.quantization.nn.modules.quant_embedding
+
+
+
    modelopt.torch.quantization.nn.modules.quant_instancenorm
 
 

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>nemotron_h_v2_model_descriptor &mdash; Model Optimizer 0.0.1.dev1+gadf1df550</title>
+  <title>nemotron_h_v2_model_descriptor &mdash; Model Optimizer 0.0.1.dev1+g021948007</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -182,11 +182,92 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2FFNIntermediateLayerDescriptor" title="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2FFNIntermediateLayerDescriptor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NemotronHV2FFNIntermediateLayerDescriptor</span></code></a></p></td>
 <td><p>NemotronHV2FFNIntermediateLayerDescriptor(down_proj_name: str = 'mixer.down_proj', ffn_prefix_name: str = 'backbone.layers.{layer_idx}.mixer', linear_weight_names: List[str] = &lt;factory&gt;)</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ModelDescriptor" title="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ModelDescriptor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NemotronHV2ModelDescriptor</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor" title="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NemotronHV2ExpertRemovalLayerDescriptor</span></code></a></p></td>
+<td><p>NemotronHV2ExpertRemovalLayerDescriptor(target_name: str = 'mixer.gate', moe_prefix_name: str = 'backbone.layers.{layer_idx}.mixer', expert_prefix_name: str = 'experts.{expert_idx}', router_weights: List[str] = &lt;factory&gt;, router_biases: List[str] = &lt;factory&gt;, expert_weights: List[str] = &lt;factory&gt;, expert_biases: List[str] = &lt;factory&gt;, is_fused_experts: bool = False, fused_expert_weights: List[str] = &lt;factory&gt;)</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ModelDescriptor" title="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ModelDescriptor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NemotronHV2ModelDescriptor</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
 </table>
+<dl class="py class">
+<dt class="sig sig-object py" id="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">NemotronHV2ExpertRemovalLayerDescriptor</span></span><a class="headerlink" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor" title="Link to this definition"></a></dt>
+<dd><p>Bases: <a class="reference internal" href="modelopt.torch.puzzletron.pruning.expert_removal_pruning_mixin.html#modelopt.torch.puzzletron.pruning.expert_removal_pruning_mixin.ExpertRemovalLayerDescriptor" title="modelopt.torch.puzzletron.pruning.expert_removal_pruning_mixin.ExpertRemovalLayerDescriptor"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExpertRemovalLayerDescriptor</span></code></a></p>
+<p>NemotronHV2ExpertRemovalLayerDescriptor(target_name: str = ‘mixer.gate’, moe_prefix_name: str = ‘backbone.layers.{layer_idx}.mixer’, expert_prefix_name: str = ‘experts.{expert_idx}’, router_weights: List[str] = &lt;factory&gt;, router_biases: List[str] = &lt;factory&gt;, expert_weights: List[str] = &lt;factory&gt;, expert_biases: List[str] = &lt;factory&gt;, is_fused_experts: bool = False, fused_expert_weights: List[str] = &lt;factory&gt;)</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target_name='mixer.gate'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">moe_prefix_name='backbone.layers.{layer_idx}.mixer'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expert_prefix_name='experts.{expert_idx}'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">router_weights=&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">router_biases=&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expert_weights=&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expert_biases=&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_fused_experts=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fused_expert_weights=&lt;factory&gt;</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.__init__" title="Link to this definition"></a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>target_name</strong> (<em>str</em>)</p></li>
+<li><p><strong>moe_prefix_name</strong> (<em>str</em>)</p></li>
+<li><p><strong>expert_prefix_name</strong> (<em>str</em>)</p></li>
+<li><p><strong>router_weights</strong> (<em>List</em><em>[</em><em>str</em><em>]</em>)</p></li>
+<li><p><strong>router_biases</strong> (<em>List</em><em>[</em><em>str</em><em>]</em>)</p></li>
+<li><p><strong>expert_weights</strong> (<em>List</em><em>[</em><em>str</em><em>]</em>)</p></li>
+<li><p><strong>expert_biases</strong> (<em>List</em><em>[</em><em>str</em><em>]</em>)</p></li>
+<li><p><strong>is_fused_experts</strong> (<em>bool</em>)</p></li>
+<li><p><strong>fused_expert_weights</strong> (<em>List</em><em>[</em><em>str</em><em>]</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>None</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.expert_prefix_name">
+<span class="sig-name descname"><span class="pre">expert_prefix_name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'experts.{expert_idx}'</span></em><a class="headerlink" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.expert_prefix_name" title="Link to this definition"></a></dt>
+<dd><p>Expert prefix relative to <em>moe_prefix</em> with <code class="docutils literal notranslate"><span class="pre">{expert_idx}</span></code> placeholder,
+e.g. <code class="docutils literal notranslate"><span class="pre">experts.{expert_idx}</span></code>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.expert_weights">
+<span class="sig-name descname"><span class="pre">expert_weights</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.expert_weights" title="Link to this definition"></a></dt>
+<dd><p>Per-expert weight names relative to <em>expert_prefix</em> (per-expert format).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.get_modules_names_to_hook">
+<span class="sig-name descname"><span class="pre">get_modules_names_to_hook</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.get_modules_names_to_hook" title="Link to this definition"></a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><em>List</em>[<em>Tuple</em>[<em>int</em>, <em>str</em>]]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.moe_prefix_name">
+<span class="sig-name descname"><span class="pre">moe_prefix_name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'backbone.layers.{layer_idx}.mixer'</span></em><a class="headerlink" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.moe_prefix_name" title="Link to this definition"></a></dt>
+<dd><p>MoE prefix layer name with <code class="docutils literal notranslate"><span class="pre">{layer_idx}</span></code> placeholder,
+e.g. <code class="docutils literal notranslate"><span class="pre">model.layers.{layer_idx}.moe</span></code>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.router_biases">
+<span class="sig-name descname"><span class="pre">router_biases</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.router_biases" title="Link to this definition"></a></dt>
+<dd><p>Router bias names relative to <em>moe_prefix</em>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.router_weights">
+<span class="sig-name descname"><span class="pre">router_weights</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.router_weights" title="Link to this definition"></a></dt>
+<dd><p>Router weight names relative to <em>moe_prefix</em>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.target_name">
+<span class="sig-name descname"><span class="pre">target_name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'mixer.gate'</span></em><a class="headerlink" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2ExpertRemovalLayerDescriptor.target_name" title="Link to this definition"></a></dt>
+<dd><p>Module name for hook registration; supports <code class="docutils literal notranslate"><span class="pre">regex:</span></code> prefix.</p>
+</dd></dl>
+
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2FFNIntermediateLayerDescriptor">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">NemotronHV2FFNIntermediateLayerDescriptor</span></span><a class="headerlink" href="#modelopt.torch.puzzletron.anymodel.models.nemotron_h_v2.nemotron_h_v2_model_descriptor.NemotronHV2FFNIntermediateLayerDescriptor" title="Link to this definition"></a></dt>

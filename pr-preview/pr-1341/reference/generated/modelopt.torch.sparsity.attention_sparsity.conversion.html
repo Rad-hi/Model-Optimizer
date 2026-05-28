@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>conversion &mdash; Model Optimizer 0.0.1.dev1+gadf1df550</title>
+  <title>conversion &mdash; Model Optimizer 0.0.1.dev1+g021948007</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -272,8 +272,8 @@ For example: “<em>attention</em>”, “<em>attn</em>”, etc.</p></li>
 <dt class="sig sig-object py" id="modelopt.torch.sparsity.attention_sparsity.conversion.export_sparse_attention_config">
 <span class="sig-name descname"><span class="pre">export_sparse_attention_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.sparsity.attention_sparsity.conversion.export_sparse_attention_config" title="Link to this definition"></a></dt>
 <dd><p>Extract sparse attention config for export to config.json.</p>
-<p>Extracts the calibration parameters (a, b) for the exponential threshold model
-from the first sparse attention module that has calibrated thresholds.</p>
+<p>Extracts calibrated skip-softmax parameters and N:M sparse-softmax metadata
+from sparse attention modules.</p>
 <dl class="simple">
 <dt>The exported config allows computing threshold at runtime:</dt><dd><p>scale_factor = a * exp(b * target_sparsity)
 threshold = scale_factor / seqlen</p>
@@ -285,7 +285,7 @@ threshold = scale_factor / seqlen</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>Dictionary with sparse attention config for HuggingFace config.json export.
-Returns None if no calibrated sparse attention modules found.</p>
+Returns None if no exportable sparse attention metadata is found.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><em>dict</em>[<em>str</em>, <em>Any</em>] | <em>None</em></p>
@@ -300,6 +300,12 @@ Returns None if no calibrated sparse attention modules found.</p>
         <span class="s2">&quot;formula&quot;</span><span class="p">:</span> <span class="s2">&quot;a * exp(b * target_sparsity)&quot;</span><span class="p">,</span>
         <span class="s2">&quot;prefill&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;a&quot;</span><span class="p">:</span> <span class="mf">7.93</span><span class="p">,</span> <span class="s2">&quot;b&quot;</span><span class="p">:</span> <span class="mf">8.61</span><span class="p">},</span>
         <span class="s2">&quot;decode&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;a&quot;</span><span class="p">:</span> <span class="mf">0.12</span><span class="p">,</span> <span class="s2">&quot;b&quot;</span><span class="p">:</span> <span class="mf">9.85</span><span class="p">},</span>
+    <span class="p">},</span>
+    <span class="s2">&quot;sparse_softmax&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;sparsity_n&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="s2">&quot;sparsity_m&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span>
+        <span class="s2">&quot;dense_sink_tokens&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s2">&quot;dense_recent_tokens&quot;</span><span class="p">:</span> <span class="mi">64</span><span class="p">,</span>
     <span class="p">},</span>
     <span class="s2">&quot;producer&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;modelopt&quot;</span><span class="p">,</span> <span class="s2">&quot;version&quot;</span><span class="p">:</span> <span class="s2">&quot;0.37.0&quot;</span><span class="p">},</span>
 <span class="p">}</span>

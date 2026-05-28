@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>diffusers_utils &mdash; Model Optimizer 0.0.1.dev1+gadf1df550</title>
+  <title>diffusers_utils &mdash; Model Optimizer 0.0.1.dev1+g021948007</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -180,41 +180,72 @@
 <p class="rubric">Functions</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.generate_diffusion_dummy_forward_fn" title="modelopt.torch.export.diffusers_utils.generate_diffusion_dummy_forward_fn"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generate_diffusion_dummy_forward_fn</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.build_layerwise_quant_metadata" title="modelopt.torch.export.diffusers_utils.build_layerwise_quant_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_layerwise_quant_metadata</span></code></a></p></td>
+<td><p>Build per-layer <code class="docutils literal notranslate"><span class="pre">_quantization_metadata</span></code> JSON from scale keys in state dict.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.generate_diffusion_dummy_forward_fn" title="modelopt.torch.export.diffusers_utils.generate_diffusion_dummy_forward_fn"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generate_diffusion_dummy_forward_fn</span></code></a></p></td>
 <td><p>Create a dummy forward function for diffusion(-like) models.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.generate_diffusion_dummy_inputs" title="modelopt.torch.export.diffusers_utils.generate_diffusion_dummy_inputs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generate_diffusion_dummy_inputs</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.generate_diffusion_dummy_inputs" title="modelopt.torch.export.diffusers_utils.generate_diffusion_dummy_inputs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generate_diffusion_dummy_inputs</span></code></a></p></td>
 <td><p>Generate dummy inputs for diffusion model forward pass.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.get_diffusers_components" title="modelopt.torch.export.diffusers_utils.get_diffusers_components"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_diffusers_components</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.get_diffusers_components" title="modelopt.torch.export.diffusers_utils.get_diffusers_components"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_diffusers_components</span></code></a></p></td>
 <td><p>Get all exportable components from a diffusion(-like) pipeline.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.get_diffusion_components" title="modelopt.torch.export.diffusers_utils.get_diffusion_components"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_diffusion_components</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.get_diffusion_components" title="modelopt.torch.export.diffusers_utils.get_diffusion_components"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_diffusion_components</span></code></a></p></td>
 <td><p>Get all exportable components from a diffusion(-like) pipeline.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.get_diffusion_model_type" title="modelopt.torch.export.diffusers_utils.get_diffusion_model_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_diffusion_model_type</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.get_diffusion_model_type" title="modelopt.torch.export.diffusers_utils.get_diffusion_model_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_diffusion_model_type</span></code></a></p></td>
 <td><p>Detect the diffusion model type for merge function dispatch.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.get_qkv_group_key" title="modelopt.torch.export.diffusers_utils.get_qkv_group_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_qkv_group_key</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.get_qkv_group_key" title="modelopt.torch.export.diffusers_utils.get_qkv_group_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_qkv_group_key</span></code></a></p></td>
 <td><p>Extract the parent attention block path and QKV type for grouping.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.hide_quantizers_from_state_dict" title="modelopt.torch.export.diffusers_utils.hide_quantizers_from_state_dict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">hide_quantizers_from_state_dict</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.hide_quantizers_from_state_dict" title="modelopt.torch.export.diffusers_utils.hide_quantizers_from_state_dict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">hide_quantizers_from_state_dict</span></code></a></p></td>
 <td><p>Context manager that temporarily removes quantizer modules from the model.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.infer_dtype_from_model" title="modelopt.torch.export.diffusers_utils.infer_dtype_from_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">infer_dtype_from_model</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.infer_dtype_from_model" title="modelopt.torch.export.diffusers_utils.infer_dtype_from_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">infer_dtype_from_model</span></code></a></p></td>
 <td><p>Infer the dtype from a model's parameters.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.is_diffusers_object" title="modelopt.torch.export.diffusers_utils.is_diffusers_object"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_diffusers_object</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.is_diffusers_object" title="modelopt.torch.export.diffusers_utils.is_diffusers_object"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_diffusers_object</span></code></a></p></td>
 <td><p>Return True if model is a diffusers pipeline/component or LTX-2 pipeline.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.is_qkv_projection" title="modelopt.torch.export.diffusers_utils.is_qkv_projection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_qkv_projection</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.is_qkv_projection" title="modelopt.torch.export.diffusers_utils.is_qkv_projection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_qkv_projection</span></code></a></p></td>
 <td><p>Check if a module name corresponds to a QKV projection layer.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.merge_diffusion_checkpoint" title="modelopt.torch.export.diffusers_utils.merge_diffusion_checkpoint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_diffusion_checkpoint</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.merge_diffusion_checkpoint" title="modelopt.torch.export.diffusers_utils.merge_diffusion_checkpoint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_diffusion_checkpoint</span></code></a></p></td>
 <td><p>Merge transformer weights with a base checkpoint and build ComfyUI metadata.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.pad_nvfp4_weights" title="modelopt.torch.export.diffusers_utils.pad_nvfp4_weights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pad_nvfp4_weights</span></code></a></p></td>
+<td><p>Pad NVFP4 weight and scale tensors so dimensions are multiples of 16.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#modelopt.torch.export.diffusers_utils.swizzle_nvfp4_scales" title="modelopt.torch.export.diffusers_utils.swizzle_nvfp4_scales"><code class="xref py py-obj docutils literal notranslate"><span class="pre">swizzle_nvfp4_scales</span></code></a></p></td>
+<td><p>Swizzle NVFP4 block scales to cuBLAS 2-D tiled layout.</p></td>
 </tr>
 </tbody>
 </table>
+<dl class="py function">
+<dt class="sig sig-object py" id="modelopt.torch.export.diffusers_utils.build_layerwise_quant_metadata">
+<span class="sig-name descname"><span class="pre">build_layerwise_quant_metadata</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state_dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hf_quant_config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.export.diffusers_utils.build_layerwise_quant_metadata" title="Link to this definition"></a></dt>
+<dd><p>Build per-layer <code class="docutils literal notranslate"><span class="pre">_quantization_metadata</span></code> JSON from scale keys in state dict.</p>
+<p>Scans the state dict for <code class="docutils literal notranslate"><span class="pre">weight_scale</span></code> / <code class="docutils literal notranslate"><span class="pre">weight_scale_2</span></code> suffixes and
+maps each quantized layer to its quantization format.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>state_dict</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>Tensor</em><em>]</em>) – The (possibly merged) state dict with quantization scale tensors.</p></li>
+<li><p><strong>hf_quant_config</strong> (<em>dict</em>) – The quantization config dict (must contain <code class="docutils literal notranslate"><span class="pre">quant_algo</span></code>).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>JSON string with <code class="docutils literal notranslate"><span class="pre">format_version</span></code> and <code class="docutils literal notranslate"><span class="pre">layers</span></code> mapping.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><em>str</em></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="modelopt.torch.export.diffusers_utils.generate_diffusion_dummy_forward_fn">
 <span class="sig-name descname"><span class="pre">generate_diffusion_dummy_forward_fn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.export.diffusers_utils.generate_diffusion_dummy_forward_fn" title="Link to this definition"></a></dt>
@@ -441,8 +472,8 @@ The quantizers are restored after exiting the context.</p>
 <span class="sig-name descname"><span class="pre">merge_diffusion_checkpoint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state_dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">merged_base_safetensor_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hf_quant_config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.export.diffusers_utils.merge_diffusion_checkpoint" title="Link to this definition"></a></dt>
 <dd><p>Merge transformer weights with a base checkpoint and build ComfyUI metadata.</p>
 <p>Dispatches to the model-specific merge function in <code class="docutils literal notranslate"><span class="pre">DIFFUSION_MERGE_FUNCTIONS</span></code>
-and, when <code class="docutils literal notranslate"><span class="pre">hf_quant_config</span></code> is provided, embeds <code class="docutils literal notranslate"><span class="pre">quantization_config</span></code> and
-per-layer <code class="docutils literal notranslate"><span class="pre">_quantization_metadata</span></code> in the safetensors metadata for ComfyUI.</p>
+and, when <code class="docutils literal notranslate"><span class="pre">hf_quant_config</span></code> is provided, embeds <code class="docutils literal notranslate"><span class="pre">quantization_config</span></code> in the
+safetensors metadata for ComfyUI.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -451,8 +482,8 @@ per-layer <code class="docutils literal notranslate"><span class="pre">_quantiza
 containing all components (transformer, VAE, vocoder, etc.),
 e.g. <code class="docutils literal notranslate"><span class="pre">&quot;path/to/ltx-2-19b-dev.safetensors&quot;</span></code>.</p></li>
 <li><p><strong>model_type</strong> (<em>str</em>) – Key into <code class="docutils literal notranslate"><span class="pre">DIFFUSION_MERGE_FUNCTIONS</span></code> for the model-specific merge.</p></li>
-<li><p><strong>hf_quant_config</strong> (<em>dict</em><em> | </em><em>None</em>) – If provided, embed quantization config and per-layer
-<code class="docutils literal notranslate"><span class="pre">_quantization_metadata</span></code> in the returned metadata dict.</p></li>
+<li><p><strong>hf_quant_config</strong> (<em>dict</em><em> | </em><em>None</em>) – If provided, embed quantization config in the returned
+metadata dict.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -461,6 +492,43 @@ original metadata augmented with any quantization entries.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><em>tuple</em>[<em>dict</em>[<em>str</em>, <em>Tensor</em>], <em>dict</em>[<em>str</em>, <em>str</em>]]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="modelopt.torch.export.diffusers_utils.pad_nvfp4_weights">
+<span class="sig-name descname"><span class="pre">pad_nvfp4_weights</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state_dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padding_strategy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'row'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.export.diffusers_utils.pad_nvfp4_weights" title="Link to this definition"></a></dt>
+<dd><p>Pad NVFP4 weight and scale tensors so dimensions are multiples of 16.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>state_dict</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>Tensor</em><em>]</em>) – The state dict to pad (modified in-place and returned).</p></li>
+<li><p><strong>padding_strategy</strong> (<em>str</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;row&quot;</span></code> (default) pads only rows to multiples of 16;
+<code class="docutils literal notranslate"><span class="pre">&quot;row_col&quot;</span></code> pads both rows and columns.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>dict</em>[<em>str</em>, <em>Tensor</em>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="modelopt.torch.export.diffusers_utils.swizzle_nvfp4_scales">
+<span class="sig-name descname"><span class="pre">swizzle_nvfp4_scales</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state_dict</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.export.diffusers_utils.swizzle_nvfp4_scales" title="Link to this definition"></a></dt>
+<dd><p>Swizzle NVFP4 block scales to cuBLAS 2-D tiled layout.</p>
+<p>Converts the flat <code class="docutils literal notranslate"><span class="pre">weight_scale</span></code> tensors <code class="docutils literal notranslate"><span class="pre">[rows,</span> <span class="pre">cols</span> <span class="pre">//</span> <span class="pre">16]</span></code> produced by
+ModelOpt into the cuBLAS 2-D block-scaling-factors layout.</p>
+<p>Reference: <a class="reference external" href="https://docs.nvidia.com/cuda/cublas/index.html#d-block-scaling-factors-layout" rel="noopener noreferrer" target="_blank">https://docs.nvidia.com/cuda/cublas/index.html#d-block-scaling-factors-layout</a></p>
+<p>Note: Weights and scales should be padded <em>before</em> calling this function
+(see <a class="reference internal" href="#modelopt.torch.export.diffusers_utils.pad_nvfp4_weights" title="modelopt.torch.export.diffusers_utils.pad_nvfp4_weights"><code class="xref py py-func docutils literal notranslate"><span class="pre">pad_nvfp4_weights()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>state_dict</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>Tensor</em><em>]</em>) – The state dict to transform (modified in-place and returned).</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>dict</em>[<em>str</em>, <em>Tensor</em>]</p>
 </dd>
 </dl>
 </dd></dl>

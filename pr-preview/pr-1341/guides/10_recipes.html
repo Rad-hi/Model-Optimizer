@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Recipes &mdash; Model Optimizer 0.0.1.dev1+gadf1df550</title>
+  <title>Recipes &mdash; Model Optimizer 0.0.1.dev1+g021948007</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -717,8 +717,11 @@ path (without the <code class="docutils literal notranslate"><span class="pre">m
 </section>
 <section id="model-specific-recipes">
 <h3><a class="toc-backref" href="#id15" role="doc-backlink">Model-specific recipes</a><a class="headerlink" href="#model-specific-recipes" title="Link to this heading"></a></h3>
-<p>Model-specific recipes are tuned for a particular architecture and live under
-<code class="docutils literal notranslate"><span class="pre">models/&lt;model_name&gt;/</span></code>:</p>
+<p>Model-specific recipes are tuned for a particular Hugging Face <code class="docutils literal notranslate"><span class="pre">model_type</span></code>
+(or a specific released model) and live under
+<code class="docutils literal notranslate"><span class="pre">huggingface/&lt;model_type&gt;/[&lt;specific_model&gt;/]&lt;task&gt;/</span></code>. See
+<a class="reference external" href="https://github.com/NVIDIA/Model-Optimizer/blob/main/modelopt_recipes/huggingface/README.md" rel="noopener noreferrer" target="_blank">modelopt_recipes/huggingface/README.md</a>
+for the layout convention and recipe-lookup order.</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 40.0%" />
@@ -730,7 +733,7 @@ path (without the <code class="docutils literal notranslate"><span class="pre">m
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">models/Step3.5-Flash/nvfp4-mlp-only</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">huggingface/step3p5/Step3.5-Flash/ptq/nvfp4-mlp-only</span></code></p></td>
 <td><p>NVFP4 MLP-only for Step 3.5 Flash MoE model</p></td>
 </tr>
 </tbody>
@@ -861,9 +864,10 @@ to be written inline.</p>
 |       +-- nvfp4_experts_only-kv_fp8.yaml
 |       +-- nvfp4_experts_only-kv_fp8_layerwise.yaml
 |       +-- nvfp4_omlp_only-kv_fp8.yaml
-+-- models/                     # Model-specific recipes
-|   +-- Step3.5-Flash/
-|       +-- nvfp4-mlp-only.yaml
++-- huggingface/                # Model-specific recipes
+|   +-- &lt;model_type&gt;/           # see modelopt_recipes/huggingface/README.md
+|       +-- &lt;task&gt;/
+|           +-- &lt;recipe&gt;.yaml
 +-- configs/                    # Reusable config snippets (imported via $import)
     +-- numerics/               # Numeric format definitions
     |   +-- fp8.yaml

@@ -37,6 +37,7 @@ diffusers\_utils
    .. autosummary::
       :nosignatures:
    
+      build_layerwise_quant_metadata
       generate_diffusion_dummy_forward_fn
       generate_diffusion_dummy_inputs
       get_diffusers_components
@@ -48,5 +49,7 @@ diffusers\_utils
       is_diffusers_object
       is_qkv_projection
       merge_diffusion_checkpoint
+      pad_nvfp4_weights
+      swizzle_nvfp4_scales
    
    

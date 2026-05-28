@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>logging &mdash; Model Optimizer 0.0.1.dev1+gadf1df550</title>
+  <title>logging &mdash; Model Optimizer 0.0.1.dev1+g021948007</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -280,6 +280,9 @@
 <dt class="sig sig-object py" id="modelopt.torch.utils.logging.warn_rank_0">
 <span class="sig-name descname"><span class="pre">warn_rank_0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#modelopt.torch.utils.logging.warn_rank_0" title="Link to this definition"></a></dt>
 <dd><p>Issues a warning only on the master process.</p>
+<p>Auto-bumps <code class="docutils literal notranslate"><span class="pre">stacklevel</span></code> by 1 to skip this wrapper frame, so callers can pass the
+same stacklevel they would to <code class="docutils literal notranslate"><span class="pre">warnings.warn</span></code> directly and the warning still
+points at the user’s call site.</p>
 </dd></dl>
 
 </section>
